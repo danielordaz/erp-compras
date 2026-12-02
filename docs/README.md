@@ -3,7 +3,7 @@
 Documentación del paquete A:
 
 - [x] `openapi.yaml`: contrato de proveedores y catálogo.
-- [ ] `postman.json`: colección de peticiones.
+- [x] `postman.json`: colección de peticiones del paquete A (proveedores, catálogo e I8).
 - [ ] `INTEGRACIONES.md`: estado de I4, I5 e I8 y stubs.
 - [ ] `manual-instalacion.pdf`: instalación local y Docker (RA2).
 - [ ] `manual-usuario.pdf`: manual con capturas (RA3).
