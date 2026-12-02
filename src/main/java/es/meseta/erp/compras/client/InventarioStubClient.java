@@ -1,0 +1,42 @@
+package es.meseta.erp.compras.client;
+
+import es.meseta.erp.compras.client.dto.ProductoDTO;
+import es.meseta.erp.compras.exception.RecursoNoEncontradoException;
+import java.util.Map;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+/**
+ * Implementación falsa de Inventario para desarrollo local (I4).
+ *
+ * <p>Devuelve los productos semilla del enunciado. No se activa en Docker:
+ * allí se usará el cliente REST real cuando exista contrato.</p>
+ */
+@Component
+@Profile("stub")
+public class InventarioStubClient implements InventarioClient {
+
+    private static final Map<Long, ProductoDTO> PRODUCTOS = Map.of(
+            1L, new ProductoDTO(1L, "PORT-001", "Portátil 15\"",
+                    "Portátil 15\"", 12, 5, true),
+            2L, new ProductoDTO(2L, "MON-024", "Monitor 24\"",
+                    "Monitor 24\"", 6, 5, true),
+            3L, new ProductoDTO(3L, "TEC-010", "Teclado",
+                    "Teclado", 40, 10, true),
+            4L, new ProductoDTO(4L, "RAT-005", "Ratón inalámbrico",
+                    "Ratón inalámbrico", 35, 10, true),
+            5L, new ProductoDTO(5L, "PAP-A4", "Folios A4 500 h.",
+                    "Folios A4 500 h.", 200, 50, true),
+            6L, new ProductoDTO(6L, "TON-HP", "Tóner HP",
+                    "Tóner HP", 8, 6, true)
+    );
+
+    @Override
+    public ProductoDTO obtenerProducto(Long id) {
+        ProductoDTO producto = PRODUCTOS.get(id);
+        if (producto == null) {
+            throw new RecursoNoEncontradoException("No existe el producto con id " + id);
+        }
+        return producto;
+    }
+}
