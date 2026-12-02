@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proveedor · Compras</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1 id="titulo">Nuevo proveedor</h1>
+        <p>Los campos marcados con * son obligatorios.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-secondary" href="proveedores.html">Volver al listado</a>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+
+    <form id="proveedor-form" class="card" autocomplete="off">
+      <div class="form-grid">
+        <div class="field">
+          <label for="cif">CIF *</label>
+          <input id="cif" name="cif" type="text" maxlength="20" required placeholder="B12345678">
+        </div>
+        <div class="field">
+          <label for="razonSocial">Razón social *</label>
+          <input id="razonSocial" name="razonSocial" type="text" maxlength="150" required>
+        </div>
+        <div class="field">
+          <label for="email">Email *</label>
+          <input id="email" name="email" type="email" maxlength="150" required>
+        </div>
+        <div class="field">
+          <label for="telefono">Teléfono *</label>
+          <input id="telefono" name="telefono" type="text" maxlength="30" required>
+        </div>
+        <div class="field">
+          <label for="direccion">Dirección *</label>
+          <input id="direccion" name="direccion" type="text" maxlength="255" required>
+        </div>
+        <div class="field">
+          <label for="condicionesPago">Condiciones de pago *</label>
+          <input id="condicionesPago" name="condicionesPago" type="text" maxlength="100" required placeholder="30 días">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="guardar" class="btn btn-primary" type="submit">Guardar proveedor</button>
+        <a class="btn btn-secondary" href="proveedores.html">Cancelar</a>
+      </div>
+    </form>
+  </main>
+
+  <script type="module" src="js/proveedor-form.js"></script>
+</body>
+</html>

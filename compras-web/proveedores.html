@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proveedores · Compras</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1>Proveedores</h1>
+        <p>Consulta y gestiona los proveedores del módulo de Compras.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="proveedor-form.html">Nuevo proveedor</a>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+
+    <form id="filtros" class="toolbar" autocomplete="off">
+      <div class="field grow">
+        <label for="q">Buscar por CIF o razón social</label>
+        <input id="q" name="q" type="search" placeholder="Ej. Distrinfo o B12345678">
+      </div>
+      <div class="field">
+        <label for="activo">Estado</label>
+        <select id="activo" name="activo">
+          <option value="">Todos</option>
+          <option value="true">Activos</option>
+          <option value="false">Inactivos</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" type="submit">Buscar</button>
+    </form>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>CIF</th>
+            <th>Razón social</th>
+            <th>Email</th>
+            <th>Teléfono</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="proveedores-body">
+          <tr><td colspan="6" class="empty">Cargando proveedores...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script type="module" src="js/proveedores.js"></script>
+</body>
+</html>

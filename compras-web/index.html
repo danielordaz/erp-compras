@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compras · ERP Meseta</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <h1>Compras y aprovisionamiento</h1>
+      <p>Gestión de proveedores, catálogo de productos, precios de compra y plazos de entrega.</p>
+    </section>
+
+    <section class="grid">
+      <a class="card card-link" href="proveedores.html">
+        <h2>Proveedores</h2>
+        <p>Consulta, crea, edita y da de baja proveedores. Filtra por estado y busca por CIF o razón social.</p>
+        <span class="btn btn-primary">Ver proveedores</span>
+      </a>
+
+      <article class="card card-muted">
+        <h2>Catálogo</h2>
+        <p>El catálogo se gestiona desde la ficha de cada proveedor. Allí puedes añadir productos, precios de compra y plazos.</p>
+        <span class="muted small">Selecciona un proveedor para abrir su catálogo.</span>
+      </article>
+
+      <article class="card card-muted">
+        <h2>Integración</h2>
+        <p>Los productos se validan contra Inventario. La consulta <strong>I8</strong> permite a Inventario ver los proveedores de un producto.</p>
+        <span class="muted small">API: <code>http://localhost:8084/api</code></span>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
