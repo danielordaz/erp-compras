@@ -1,0 +1,585 @@
+openapi: 3.0.3
+
+info:
+  title: Compras Service API · ERP Meseta
+  version: 0.1.0
+  description: |
+    Contrato del módulo de Compras y aprovisionamiento del ERP Meseta (Grupo 4).
+
+    Este documento cubre la parte del paquete A:
+    proveedores y su catálogo de productos.
+
+    Integraciones implicadas:
+    - **I4**: validación del producto en Inventario al añadirlo al catálogo.
+    - **I8**: consulta de proveedores y precios de compra de un producto,
+      consumida por Inventario.
+
+    Las operaciones que consultan Inventario pueden responder `503` si el
+    servicio remoto no está disponible o supera el timeout de 3 segundos.
+
+servers:
+  - url: http://localhost:8084
+    description: Desarrollo local
+  - url: http://compras-service:8084
+    description: Red Docker del ERP (erp-net)
+
+tags:
+  - name: Proveedores
+    description: Gestión de proveedores
+  - name: Catálogo
+    description: Productos y precios de compra por proveedor
+
+paths:
+  /api/proveedores:
+    get:
+      tags:
+        - Proveedores
+      summary: Listar proveedores
+      description: Listado de proveedores con búsqueda por CIF o razón social y filtro por estado.
+      operationId: listarProveedores
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Texto de búsqueda sobre CIF o razón social.
+          schema:
+            type: string
+            example: Distrinfo
+        - name: activo
+          in: query
+          required: false
+          description: Filtra por proveedores activos o inactivos.
+          schema:
+            type: boolean
+            example: true
+      responses:
+        '200':
+          description: Listado de proveedores.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    post:
+      tags:
+        - Proveedores
+      summary: Crear un proveedor
+      description: Crea un proveedor activo. El CIF debe ser único.
+      operationId: crearProveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProveedorRequest'
+            example:
+              cif: B12345678
+              razonSocial: Distrinfo Castilla
+              email: compras@distrinfo.example
+              telefono: '983123456'
+              direccion: Calle Mayor 10, Valladolid
+              condicionesPago: 30 días
+      responses:
+        '201':
+          description: Proveedor creado.
+          headers:
+            Location:
+              description: URL del recurso creado.
+              schema:
+                type: string
+                example: /api/proveedores/4
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/proveedores/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador del proveedor.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    get:
+      tags:
+        - Proveedores
+      summary: Obtener un proveedor
+      operationId: obtenerProveedor
+      responses:
+        '200':
+          description: Proveedor encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Proveedores
+      summary: Modificar un proveedor
+      description: Reemplaza los datos editables del proveedor. El CIF debe seguir siendo único.
+      operationId: actualizarProveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProveedorRequest'
+      responses:
+        '200':
+          description: Proveedor modificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags:
+        - Proveedores
+      summary: Dar de baja un proveedor
+      description: 'Baja lógica: marca `activo=false`; no elimina la fila.'
+      operationId: darDeBajaProveedor
+      responses:
+        '204':
+          description: Proveedor dado de baja.
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/proveedores/{id}/catalogo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador del proveedor.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    get:
+      tags:
+        - Catálogo
+      summary: Listar el catálogo de un proveedor
+      operationId: listarCatalogoProveedor
+      responses:
+        '200':
+          description: Productos que suministra el proveedor.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductoProveedorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags:
+        - Catálogo
+      summary: Añadir un producto al catálogo
+      description: |
+        Valida que el producto exista y esté activo en Inventario (I4).
+        No se puede repetir el mismo producto en el catálogo del mismo proveedor.
+      operationId: anadirProductoCatalogo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoProveedorRequest'
+            example:
+              productoId: 2
+              referenciaProveedor: MON-024-DI
+              precioCompra: 110.50
+              plazoEntregaDias: 5
+              preferente: true
+      responses:
+        '201':
+          description: Línea de catálogo creada.
+          headers:
+            Location:
+              description: URL del recurso creado.
+              schema:
+                type: string
+                example: /api/catalogo/10
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/catalogo:
+    get:
+      tags:
+        - Catálogo
+      summary: Consultar proveedores de un producto (I8)
+      description: |
+        Devuelve los proveedores activos que suministran un producto, con su
+        precio de compra, plazo y marca de preferente. Lo consume Inventario.
+      operationId: consultarCatalogoPorProducto
+      parameters:
+        - name: productoId
+          in: query
+          required: true
+          description: Identificador del producto en Inventario.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            example: 2
+      responses:
+        '200':
+          description: Proveedores del producto.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogoProductoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/catalogo/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador de la línea de catálogo.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    put:
+      tags:
+        - Catálogo
+      summary: Modificar una línea de catálogo
+      operationId: actualizarProductoCatalogo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoProveedorRequest'
+      responses:
+        '200':
+          description: Línea de catálogo modificada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    delete:
+      tags:
+        - Catálogo
+      summary: Eliminar una línea de catálogo
+      operationId: eliminarProductoCatalogo
+      responses:
+        '204':
+          description: Línea de catálogo eliminada.
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  responses:
+    BadRequest:
+      description: Datos de entrada no válidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 400
+            error: Bad Request
+            message: 'email: debe ser una dirección de correo válida'
+            path: /api/proveedores
+
+    NotFound:
+      description: El proveedor, la línea de catálogo o el producto no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 404
+            error: Not Found
+            message: No existe el proveedor con id 99
+            path: /api/proveedores/99
+
+    Conflict:
+      description: Se incumple una regla de negocio.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 409
+            error: Conflict
+            message: Ya existe un proveedor con el CIF B12345678
+            path: /api/proveedores
+
+    ServiceUnavailable:
+      description: Inventario no responde o supera el timeout.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 503
+            error: Service Unavailable
+            message: El servicio Inventario no está disponible
+            path: /api/proveedores/1/catalogo
+
+  schemas:
+    ProveedorRequest:
+      type: object
+      required:
+        - cif
+        - razonSocial
+        - email
+        - telefono
+        - direccion
+        - condicionesPago
+      properties:
+        cif:
+          type: string
+          maxLength: 20
+          description: CIF único del proveedor.
+          example: B12345678
+        razonSocial:
+          type: string
+          maxLength: 150
+          example: Distrinfo Castilla
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          example: compras@distrinfo.example
+        telefono:
+          type: string
+          maxLength: 30
+          example: '983123456'
+        direccion:
+          type: string
+          maxLength: 255
+          example: Calle Mayor 10, Valladolid
+        condicionesPago:
+          type: string
+          maxLength: 100
+          example: 30 días
+
+    ProveedorResponse:
+      type: object
+      required:
+        - id
+        - cif
+        - razonSocial
+        - email
+        - telefono
+        - direccion
+        - condicionesPago
+        - activo
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        cif:
+          type: string
+          example: B12345678
+        razonSocial:
+          type: string
+          example: Distrinfo Castilla
+        email:
+          type: string
+          format: email
+          example: compras@distrinfo.example
+        telefono:
+          type: string
+          example: '983123456'
+        direccion:
+          type: string
+          example: Calle Mayor 10, Valladolid
+        condicionesPago:
+          type: string
+          example: 30 días
+        activo:
+          type: boolean
+          example: true
+
+    ProductoProveedorRequest:
+      type: object
+      required:
+        - productoId
+        - referenciaProveedor
+        - precioCompra
+        - plazoEntregaDias
+      properties:
+        productoId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Producto existente y activo en Inventario (I4).
+          example: 2
+        referenciaProveedor:
+          type: string
+          maxLength: 50
+          example: MON-024-DI
+        precioCompra:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Precio de compra en euros, con 2 decimales.
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          minimum: 0
+          example: 5
+        preferente:
+          type: boolean
+          default: false
+          description: Marca este proveedor como preferente para reposición.
+          example: true
+
+    ProductoProveedorResponse:
+      type: object
+      required:
+        - id
+        - proveedorId
+        - productoId
+        - referenciaProveedor
+        - precioCompra
+        - plazoEntregaDias
+        - preferente
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 10
+        proveedorId:
+          type: integer
+          format: int64
+          example: 1
+        productoId:
+          type: integer
+          format: int64
+          example: 2
+        referenciaProveedor:
+          type: string
+          example: MON-024-DI
+        precioCompra:
+          type: number
+          format: double
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          example: 5
+        preferente:
+          type: boolean
+          example: true
+
+    CatalogoProductoResponse:
+      type: object
+      required:
+        - proveedorId
+        - cif
+        - razonSocial
+        - productoId
+        - referenciaProveedor
+        - precioCompra
+        - plazoEntregaDias
+        - preferente
+      properties:
+        proveedorId:
+          type: integer
+          format: int64
+          example: 1
+        cif:
+          type: string
+          example: B12345678
+        razonSocial:
+          type: string
+          example: Distrinfo Castilla
+        productoId:
+          type: integer
+          format: int64
+          example: 2
+        referenciaProveedor:
+          type: string
+          example: MON-024-DI
+        precioCompra:
+          type: number
+          format: double
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          example: 5
+        preferente:
+          type: boolean
+          example: true
+
+    ErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-02T10:15:30'
+        status:
+          type: integer
+          example: 409
+        error:
+          type: string
+          example: Conflict
+        message:
+          type: string
+          description: Mensaje comprensible para el usuario.
+          example: Ya existe un proveedor con el CIF B12345678
+        path:
+          type: string
+          example: /api/proveedores
