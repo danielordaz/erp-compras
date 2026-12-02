@@ -38,7 +38,13 @@ compras-erp/
 │  │  ├─ client/
 │  │  └─ exception/
 │  └─ main/resources/application.properties
-├─ compras-web/             # se crea en Sprint 1
+├─ compras-web/             # HTML/CSS/JS del paquete A
+│  ├─ index.html
+│  ├─ proveedores.html
+│  ├─ proveedor-form.html
+│  ├─ proveedor-detalle.html
+│  ├─ css/
+│  └─ js/
 ├─ docs/
 ├─ docker-compose.dev.yml   # MySQL solo para desarrollo
 ├─ docker-compose.yml       # se completa en Sprint 2
@@ -83,6 +89,26 @@ Los tests usan H2 en memoria y no necesitan MySQL:
 
 ```powershell
 .\mvnw.cmd test
+```
+
+## Frontend
+
+El frontal está en `compras-web/` y consume la API en `http://localhost:8084/api` (configurado en `compras-web/js/config.js`).
+
+Para servirlo en local:
+
+```powershell
+cd compras-web
+python -m http.server 8094
+```
+
+Abre `http://localhost:8094`.
+
+El backend debe estar arrancado con el perfil `stub` y MySQL de desarrollo:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE="stub"
+.\mvnw.cmd spring-boot:run
 ```
 
 ## Variables de entorno

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proveedor y catálogo · Compras</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page stack">
+    <div class="page-header">
+      <div>
+        <h1 id="titulo-proveedor">Proveedor</h1>
+        <p>Datos del proveedor y productos de su catálogo.</p>
+      </div>
+      <div class="actions">
+        <a id="editar-proveedor" class="btn btn-secondary" href="proveedores.html">Editar proveedor</a>
+        <a class="btn btn-secondary" href="proveedores.html">Volver al listado</a>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+
+    <section id="datos-proveedor" class="card">
+      <p class="muted">Cargando proveedor...</p>
+    </section>
+
+    <section class="card">
+      <div class="page-header">
+        <div>
+          <h2>Catálogo de productos</h2>
+          <p class="muted">Productos que suministra este proveedor, con precio de compra y plazo.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto ID</th>
+              <th>Referencia</th>
+              <th>Precio compra</th>
+              <th>Plazo</th>
+              <th>Preferente</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="catalogo-body">
+            <tr><td colspan="6" class="empty">Cargando catálogo...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="form-catalogo-card">
+      <h2 id="titulo-catalogo">Añadir producto al catálogo</h2>
+      <p class="muted small">Los IDs de producto son los de Inventario. Los datos semilla del enunciado son 1–6.</p>
+
+      <form id="catalogo-form" class="form-grid" autocomplete="off">
+        <div class="field">
+          <label for="productoId">Producto ID *</label>
+          <input id="productoId" name="productoId" type="number" min="1" required list="productos-semilla" placeholder="2">
+          <datalist id="productos-semilla">
+            <option value="1">PORT-001 · Portátil 15"</option>
+            <option value="2">MON-024 · Monitor 24"</option>
+            <option value="3">TEC-010 · Teclado</option>
+            <option value="4">RAT-005 · Ratón inalámbrico</option>
+            <option value="5">PAP-A4 · Folios A4 500 h.</option>
+            <option value="6">TON-HP · Tóner HP</option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="referenciaProveedor">Referencia del proveedor *</label>
+          <input id="referenciaProveedor" name="referenciaProveedor" type="text" maxlength="50" required placeholder="MON-024-DI">
+        </div>
+        <div class="field">
+          <label for="precioCompra">Precio de compra (€) *</label>
+          <input id="precioCompra" name="precioCompra" type="number" min="0.01" step="0.01" required placeholder="110.50">
+        </div>
+        <div class="field">
+          <label for="plazoEntregaDias">Plazo de entrega (días) *</label>
+          <input id="plazoEntregaDias" name="plazoEntregaDias" type="number" min="0" step="1" required placeholder="5">
+        </div>
+        <div class="field checkbox-row">
+          <input id="preferente" name="preferente" type="checkbox">
+          <label for="preferente">Proveedor preferente para este producto</label>
+        </div>
+      </form>
+
+      <div class="form-actions">
+        <button id="guardar-catalogo" class="btn btn-primary" type="submit" form="catalogo-form">Añadir producto</button>
+        <button id="cancelar-edicion" class="btn btn-secondary hidden" type="button">Cancelar edición</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/proveedor-detalle.js"></script>
+</body>
+</html>
