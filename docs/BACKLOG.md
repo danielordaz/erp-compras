@@ -1,6 +1,7 @@
 # Backlog y GitHub Project · Compras A
 
-> Estado: 2026-12-08. El tablero de GitHub Projects todavía está pendiente de crear/usar.
+> Estado: 2026-12-08. El tablero de GitHub Projects está creado y poblado con las tareas A0–A12:
+> https://github.com/users/danielordaz/projects/3
 
 ## 1. Configuración del GitHub Project
 
