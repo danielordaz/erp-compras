@@ -26,6 +26,8 @@ const form = document.getElementById('catalogo-form');
 const tituloCatalogo = document.getElementById('titulo-catalogo');
 const botonGuardar = document.getElementById('guardar-catalogo');
 const botonCancelar = document.getElementById('cancelar-edicion');
+const botonNuevoProducto = document.getElementById('nuevo-producto');
+const formCard = document.getElementById('form-catalogo-card');
 
 let catalogo = [];
 
@@ -103,7 +105,8 @@ function rellenarFormulario(linea) {
   tituloCatalogo.textContent = 'Editar producto del catálogo';
   botonGuardar.textContent = 'Guardar cambios';
   botonCancelar.classList.remove('hidden');
-  document.getElementById('form-catalogo-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  formCard.classList.add('editing');
+  formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function resetFormulario() {
@@ -112,6 +115,7 @@ function resetFormulario() {
   tituloCatalogo.textContent = 'Añadir producto al catálogo';
   botonGuardar.textContent = 'Añadir producto';
   botonCancelar.classList.add('hidden');
+  formCard.classList.remove('editing');
 }
 
 async function guardarLinea(event) {
@@ -150,6 +154,12 @@ async function guardarLinea(event) {
 form.addEventListener('submit', guardarLinea);
 
 botonCancelar.addEventListener('click', resetFormulario);
+
+botonNuevoProducto.addEventListener('click', () => {
+  resetFormulario();
+  formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  form.productoId.focus({ preventScroll: true });
+});
 
 catalogoBody.addEventListener('click', async (event) => {
   const boton = event.target.closest('button[data-action]');
