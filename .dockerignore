@@ -1,0 +1,35 @@
+# Contexto del backend: no enviar al daemon lo que no se necesita.
+.git
+.gitignore
+.gitattributes
+.github
+
+# Salidas de compilación y herramientas locales
+target
+.settings
+.classpath
+.project
+.factorypath
+.springBeans
+.sts4-cache
+.idea
+.vscode
+
+# Frontend y documentación (se construyen en su propia imagen)
+compras-web
+docs
+
+# Configuración local y secretos
+.env
+.env.*
+!.env.example
+*.log
+
+# Ficheros Docker (no hacen falta dentro de la imagen)
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Documentación auxiliar
+README.md
+HELP.md

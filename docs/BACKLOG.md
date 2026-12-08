@@ -36,14 +36,14 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 | `[A5] Colección Postman del paquete A` | Docs | Sprint 1 |
 | `[A6] Frontend de proveedores y catálogo` | Frontend | Sprint 1 |
 | `[A7] Guía de pruebas manuales` | Docs | Sprint 1 |
+| `[A8] Dockerfile del backend` | Docker | Sprint 2 |
+| `[A9] Dockerfile del frontend con Nginx` | Docker | Sprint 2 |
+| `[A10] docker-compose del módulo e imágenes` | Docker | Sprint 2 |
 
 ## 3. Próximas tareas
 
 | Título | Componente | Prioridad |
 |---|---|---|
-| `[A8] Dockerfile del backend` | Docker | Alta |
-| `[A9] Dockerfile del frontend con Nginx` | Docker | Alta |
-| `[A10] docker-compose del módulo e imágenes` | Docker | Alta |
 | `[A11] Revisar RestClient real de Inventario (A4b)` | Integraciones | Alta |
 | `[A12] Prueba manual completa con MySQL` | Docs | Media |
 | `[A13] docs/analisis.pdf` | Docs | Media |
@@ -56,8 +56,6 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 - `docs/analisis.pdf`: comparativa de ERP-CRM del mercado (RA1).
 - `docs/manual-instalacion.pdf`: instalación local y Docker (RA2).
 - `docs/manual-usuario.pdf`: manual con capturas (RA3).
-- `Dockerfile` del backend y del frontend.
-- `docker-compose.yml` del módulo y publicación de imágenes.
 - Escenario E2E de Compras con Inventario y RRHH.
 - Diario semanal, autoevaluación/coevaluación y defensa individual.
 
@@ -67,3 +65,4 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 - Postman: la colección de A está en `docs/postman.json`; la final del módulo la compila calidad/documentación.
 - El backend usa MySQL en `3308` para desarrollo y perfil `stub` para Inventario.
 - El frontend se sirve en `8094` para respetar CORS.
+- Docker: `docker compose up -d --build` levanta MySQL, API y Nginx; ver `README.md` y `docs/PRUEBAS.md`.
