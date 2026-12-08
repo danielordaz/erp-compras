@@ -9,7 +9,7 @@ Repositorio del módulo **Compras — Aprovisionamiento** del ERP «Meseta».
 - **Base de datos:** `compras-db` · base `compras`
 - **Red Docker:** `erp-net`
 
-> Estado: **Sprint 2 · Docker del módulo**.
+> Estado: **Sprint 2 · Docker y contrato de Inventario (A4b) completados**.
 > El tablero de tareas está en GitHub Projects: https://github.com/users/danielordaz/projects/3
 
 ## Paquete A
@@ -226,6 +226,9 @@ No se debe versionar el archivo `.env`. Solo se versiona `.env.example`.
 | I4 | Compras | Inventario | Productos bajo mínimo y movimientos de entrada |
 | I5 | Compras | RRHH | Validar solicitante y aprobador |
 | I8 | Inventario | Compras | Proveedores y precios de compra de un producto |
+
+El contrato real de Inventario v1.0 está revisado y probado. El detalle de
+campos, errores y perfiles está en `docs/INTEGRACIONES.md`.
 
 ## Enlaces
 

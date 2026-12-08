@@ -64,7 +64,9 @@ class ComprasControllerIntegrationTest {
 
         assertTrue(i8.length >= 1);
         assertTrue(java.util.Arrays.stream(i8)
-                .anyMatch(item -> item.proveedorId().equals(proveedor.id())));
+                .anyMatch(item -> item.proveedorId().equals(proveedor.id())
+                        && proveedor.razonSocial().equals(item.proveedorNombre())
+                        && proveedor.razonSocial().equals(item.razonSocial())));
     }
 
     @Test

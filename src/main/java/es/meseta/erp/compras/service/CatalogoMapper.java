@@ -24,10 +24,12 @@ public class CatalogoMapper {
     }
 
     public CatalogoProductoResponse toCatalogoProducto(ProductoProveedor producto) {
+        String proveedorNombre = producto.getProveedor().getRazonSocial();
         return new CatalogoProductoResponse(
                 producto.getProveedor().getId(),
                 producto.getProveedor().getCif(),
-                producto.getProveedor().getRazonSocial(),
+                proveedorNombre,
+                proveedorNombre,
                 producto.getProductoId(),
                 producto.getReferenciaProveedor(),
                 producto.getPrecioCompra(),

@@ -1,10 +1,12 @@
 package es.meseta.erp.compras.client.dto;
 
 /**
- * Producto tal y como lo devuelve Inventario (I4).
+ * Producto de Inventario (I4) según el contrato v1.0 de Inventario.
  *
- * <p>DTO provisional: los nombres exactos se ajustarán cuando Inventario
- * publique su contrato OpenAPI.</p>
+ * <p>Se modela el subconjunto de campos que Compras necesita para validar
+ * que el producto existe y está activo. El resto de campos del contrato
+ * ({@code categoriaId}, {@code precioCoste}, {@code precioVenta}, {@code iva},
+ * {@code ubicacion}, {@code bajoMinimo}...) se ignoran al deserializar.</p>
  */
 public record ProductoDTO(
         Long id,

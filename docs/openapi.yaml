@@ -523,6 +523,7 @@ components:
         - proveedorId
         - cif
         - razonSocial
+        - proveedorNombre
         - productoId
         - referenciaProveedor
         - precioCompra
@@ -538,6 +539,10 @@ components:
           example: B12345678
         razonSocial:
           type: string
+          example: Distrinfo Castilla
+        proveedorNombre:
+          type: string
+          description: Alias de `razonSocial` con el nombre que usa el contrato I8 de Inventario.
           example: Distrinfo Castilla
         productoId:
           type: integer
