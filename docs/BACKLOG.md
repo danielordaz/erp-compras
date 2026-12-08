@@ -46,10 +46,12 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 
 | Título | Componente | Prioridad |
 |---|---|---|
-| `[A13] docs/analisis.pdf` | Docs | Media |
-| `[A14] docs/manual-instalacion.pdf` | Docs | Media |
-| `[A15] docs/manual-usuario.pdf` | Docs | Media |
-| `[A16] Escenario E2E de Compras y defensa` | Docs | Alta |
+| `[A13] Manual de instalación (RA2)` | Docs | Alta |
+| `[A14] Manual de usuario (RA3)` | Docs | Media |
+| `[A15] Análisis ERP-CRM (RA1)` | Docs | Media |
+| `[A16] Cierre de release: tag v1.0 y main` | Docs | Alta |
+| `[A17] E2E y compose global` | Integraciones | Alta |
+| `[A18] Diario, coevaluación y defensa` | Docs | Alta |
 
 ## 4. Entregables que faltan
 
