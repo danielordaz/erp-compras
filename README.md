@@ -9,7 +9,7 @@ Repositorio del módulo **Compras — Aprovisionamiento** del ERP «Meseta».
 - **Base de datos:** `compras-db` · base `compras`
 - **Red Docker:** `erp-net`
 
-> Estado: **Sprint 2 · Docker y contrato de Inventario (A4b) completados**.
+> Estado: **Sprint 3 · documentación completa; pendientes release, E2E y defensa**.
 > El tablero de tareas está en GitHub Projects: https://github.com/users/danielordaz/projects/3
 
 ## Paquete A
