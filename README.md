@@ -177,6 +177,25 @@ docker login ghcr.io -u danielordaz
 docker compose push
 ```
 
+### Entrega offline de imágenes
+
+Si no hay acceso a GHCR (o todavía no existe la organización de clase), el
+enunciado permite entregar las imágenes con `docker save`:
+
+```powershell
+docker save -o compras-images-1.0.tar `
+  ghcr.io/danielordaz/compras-service:1.0 `
+  ghcr.io/danielordaz/compras-web:1.0
+```
+
+El receptor las carga con:
+
+```powershell
+docker load -i compras-images-1.0.tar
+```
+
+El compose global debe usar solo `image:` con esas etiquetas, nunca `build:`.
+
 ## Variables de entorno
 
 | Variable | Ejemplo | Uso |

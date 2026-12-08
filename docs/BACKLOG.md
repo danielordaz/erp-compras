@@ -56,6 +56,8 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 - `docs/analisis.pdf`: comparativa de ERP-CRM del mercado (RA1).
 - `docs/manual-instalacion.pdf`: instalación local y Docker (RA2).
 - `docs/manual-usuario.pdf`: manual con capturas (RA3).
+- Publicación de imágenes en GHCR (pendiente de organización/PAT); la entrega
+  offline en `.tar` ya está preparada.
 - Escenario E2E de Compras con Inventario y RRHH.
 - Diario semanal, autoevaluación/coevaluación y defensa individual.
 
