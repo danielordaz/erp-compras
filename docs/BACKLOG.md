@@ -39,13 +39,13 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 | `[A8] Dockerfile del backend` | Docker | Sprint 2 |
 | `[A9] Dockerfile del frontend con Nginx` | Docker | Sprint 2 |
 | `[A10] docker-compose del módulo e imágenes` | Docker | Sprint 2 |
+| `[A11] Revisar RestClient real de Inventario (A4b)` | Integraciones | Sprint 2 |
 | `[A12] Prueba manual completa con MySQL` | Docs | Sprint 2 |
 
 ## 3. Próximas tareas
 
 | Título | Componente | Prioridad |
 |---|---|---|
-| `[A11] Revisar RestClient real de Inventario (A4b)` | Integraciones | Alta |
 | `[A13] docs/analisis.pdf` | Docs | Media |
 | `[A14] docs/manual-instalacion.pdf` | Docs | Media |
 | `[A15] docs/manual-usuario.pdf` | Docs | Media |
@@ -68,3 +68,4 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 - El backend usa MySQL en `3308` para desarrollo y perfil `stub` para Inventario.
 - El frontend se sirve en `8094` para respetar CORS.
 - Docker: `docker compose up -d --build` levanta MySQL, API y Nginx; ver `README.md` y `docs/PRUEBAS.md`.
+- Contrato de Inventario v1.0 revisado (A4b); detalle en `docs/INTEGRACIONES.md`.

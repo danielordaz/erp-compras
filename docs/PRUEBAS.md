@@ -118,8 +118,8 @@ Con el backend arrancado y una línea de catálogo creada:
 Invoke-RestMethod "http://localhost:8084/api/catalogo?productoId=2"
 ```
 
-Debe devolver un array con los proveedores activos del producto, su precio de
-compra, plazo y `preferente`.
+Debe devolver un array con los proveedores activos del producto, su nombre
+(`proveedorNombre` y `razonSocial`), precio de compra, plazo y `preferente`.
 
 ### Errores
 

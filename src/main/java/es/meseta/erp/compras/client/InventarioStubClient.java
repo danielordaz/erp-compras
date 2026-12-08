@@ -7,10 +7,13 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Implementación falsa de Inventario para desarrollo local (I4).
+ * Implementación falsa de Inventario para desarrollo y demo (I4).
  *
- * <p>Devuelve los productos semilla del enunciado. No se activa en Docker:
- * allí se usará el cliente REST real cuando exista contrato.</p>
+ * <p>Se activa con el perfil {@code stub}, que es el modo por defecto del
+ * compose del módulo. Devuelve los productos semilla del enunciado con los
+ * mismos campos que el contrato real. En integración se sustituye por
+ * {@link InventarioRestClient} al usar cualquier perfil distinto de
+ * {@code stub}.</p>
  */
 @Component
 @Profile("stub")

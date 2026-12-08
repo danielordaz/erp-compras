@@ -330,6 +330,7 @@
                   "pm.test('Incluye proveedor y precio', () => {",
                   "  if (body.length > 0) {",
                   "    pm.expect(body[0]).to.have.property('proveedorId');",
+                  "    pm.expect(body[0]).to.have.property('proveedorNombre');",
                   "    pm.expect(body[0]).to.have.property('precioCompra');",
                   "  }",
                   "});"

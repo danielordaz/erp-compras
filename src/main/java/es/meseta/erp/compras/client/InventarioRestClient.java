@@ -15,15 +15,15 @@ import org.springframework.web.client.RestClientResponseException;
 /**
  * Implementación REST real de Inventario (I4).
  *
- * <p><strong>CONTRATO PROVISIONAL.</strong> Los endpoints son los del
- * enunciado, pero los nombres exactos de los campos JSON deben revisarse en
- * <strong>A4b</strong> contra el {@code openapi.yaml} real de Inventario.</p>
+ * <p>Contrato revisado contra el documento v1.0 de Inventario (2026-12-08):
+ * {@code GET /api/productos/{id}} devuelve 200 con el producto o 404 si no
+ * existe. Si Inventario no responde o devuelve un error inesperado, Compras
+ * responde 503.</p>
  */
 @Component
 @Profile("!stub")
 public class InventarioRestClient implements InventarioClient {
 
-    // TODO(A4b): revisar nombres de campos y mapping contra el openapi.yaml real de Inventario.
     private final RestClient restClient;
 
     public InventarioRestClient(RestClientFactory factory,
