@@ -85,27 +85,30 @@ Abre:
 
 ## 4. Checklist funcional
 
+> Verificado el 2026-12-08 sobre el stack Docker (MySQL 8.4), con perfil `stub`
+> para Inventario y un contenedor temporal con perfil real para comprobar el 503.
+
 ### Proveedores
 
-- [ ] Crear un proveedor con CIF único, email válido y todos los campos.
-- [ ] El proveedor aparece en el listado.
-- [ ] Buscar por parte de la razón social.
-- [ ] Buscar por CIF.
-- [ ] Filtrar por activos.
-- [ ] Abrir la ficha del proveedor.
-- [ ] Editar un dato y guardar.
-- [ ] Dar de baja el proveedor.
-- [ ] Filtrar por inactivos y comprobar que sigue existiendo con `activo=false`.
+- [x] Crear un proveedor con CIF único, email válido y todos los campos.
+- [x] El proveedor aparece en el listado.
+- [x] Buscar por parte de la razón social.
+- [x] Buscar por CIF.
+- [x] Filtrar por activos.
+- [x] Abrir la ficha del proveedor.
+- [x] Editar un dato y guardar.
+- [x] Dar de baja el proveedor.
+- [x] Filtrar por inactivos y comprobar que sigue existiendo con `activo=false`.
 
 ### Catálogo
 
-- [ ] Abrir la ficha de un proveedor activo.
-- [ ] Añadir el producto `2` (`MON-024`) con referencia, precio de compra, plazo y preferente.
-- [ ] La línea aparece en la tabla.
-- [ ] Editar la línea y comprobar que cambia el precio/plazo.
-- [ ] Eliminar la línea.
-- [ ] Intentar añadir dos veces el mismo producto al mismo proveedor → error `409`.
-- [ ] Intentar añadir el producto `999999` → error `404`.
+- [x] Abrir la ficha de un proveedor activo.
+- [x] Añadir el producto `2` (`MON-024`) con referencia, precio de compra, plazo y preferente.
+- [x] La línea aparece en la tabla.
+- [x] Editar la línea y comprobar que cambia el precio/plazo.
+- [x] Eliminar la línea.
+- [x] Intentar añadir dos veces el mismo producto al mismo proveedor → error `409`.
+- [x] Intentar añadir el producto `999999` → error `404`.
 
 ### I8
 
@@ -120,11 +123,10 @@ compra, plazo y `preferente`.
 
 ### Errores
 
-- [ ] Intentar crear dos proveedores con el mismo CIF → `409`.
-- [ ] Enviar un email inválido desde Swagger/Postman → `400`.
-- [ ] Consultar un proveedor inexistente → `404`.
-- [ ] Parar temporalmente el servicio de Inventario no aplica con `stub`; para
-      probar `503` hay que usar el perfil real y apuntar a un puerto muerto.
+- [x] Intentar crear dos proveedores con el mismo CIF → `409`.
+- [x] Enviar un email inválido desde Swagger/Postman → `400`.
+- [x] Consultar un proveedor inexistente → `404`.
+- [x] Probar `503` con perfil real (`integration`) apuntando Inventario a un puerto muerto.
 
 ## 5. Postman
 
