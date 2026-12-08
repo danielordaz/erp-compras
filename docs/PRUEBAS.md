@@ -1,9 +1,40 @@
 # Pruebas manuales · Compras A
 
-> Comprobación local antes de hacer push. El backend usa MySQL 8.4 en el puerto
-> `3308` y el perfil `stub` para simular Inventario.
+> Comprobación local antes de hacer push. Hay dos modos:
+> **Docker** (stack completo, recomendado para la entrega) y **local**
+> (MySQL en `3308`, backend con `mvnw` y frontal con Python).
 
-## 1. Preparación
+## 0. Modo Docker (stack completo)
+
+Docker Desktop debe estar abierto. Desde la raíz del proyecto:
+
+```powershell
+cd "C:\Users\Dani\Desktop\DAM 2\SIstemas de gestion\compras-erp"
+Copy-Item .env.example .env -ErrorAction SilentlyContinue
+docker compose up -d --build
+docker compose ps
+```
+
+Deben quedar `compras-db`, `compras-service` y `compras-web` en estado
+`healthy`/`running`:
+
+- Frontend: `http://localhost:8094/proveedores.html`
+- API: `http://localhost:8084/api/proveedores`
+- Health: `http://localhost:8084/actuator/health`
+- Swagger: `http://localhost:8084/swagger-ui.html`
+
+El compose usa el perfil `stub` por defecto. Si el puerto `8084` o `8094`
+está ocupado por el arranque local, páralo antes con `Ctrl+C`.
+
+Al terminar:
+
+```powershell
+docker compose down
+```
+
+No uses `docker compose down -v` si quieres conservar los datos de prueba.
+
+## 1. Preparación (modo local)
 
 Docker Desktop debe estar abierto. Desde la raíz del proyecto:
 

@@ -9,8 +9,8 @@ Repositorio del módulo **Compras — Aprovisionamiento** del ERP «Meseta».
 - **Base de datos:** `compras-db` · base `compras`
 - **Red Docker:** `erp-net`
 
-> Estado: **Sprint 0 · configuración inicial**.
-> El tablero de tareas está en GitHub Projects: _pendiente de enlazar_.
+> Estado: **Sprint 2 · Docker del módulo**.
+> El tablero de tareas está en GitHub Projects: https://github.com/users/danielordaz/projects/3
 
 ## Paquete A
 
@@ -26,6 +26,8 @@ compras-erp/
 ├─ pom.xml
 ├─ mvnw
 ├─ mvnw.cmd
+├─ Dockerfile               # backend: Maven + JRE 21
+├─ .dockerignore
 ├─ src/
 │  ├─ main/java/es/meseta/erp/compras/
 │  │  ├─ ComprasApplication.java
@@ -44,10 +46,12 @@ compras-erp/
 │  ├─ proveedor-form.html
 │  ├─ proveedor-detalle.html
 │  ├─ css/
-│  └─ js/
+│  ├─ js/
+│  ├─ Dockerfile            # Nginx
+│  └─ nginx.conf
 ├─ docs/
 ├─ docker-compose.dev.yml   # MySQL solo para desarrollo
-├─ docker-compose.yml       # se completa en Sprint 2
+├─ docker-compose.yml       # stack completo: BD + API + frontal
 ├─ .env.example
 └─ README.md
 ```
@@ -109,6 +113,68 @@ El backend debe estar arrancado con el perfil `stub` y MySQL de desarrollo:
 ```powershell
 $env:SPRING_PROFILES_ACTIVE="stub"
 .\mvnw.cmd spring-boot:run
+```
+
+## Docker del módulo
+
+El stack completo (MySQL + API + frontal servido por Nginx) se levanta con un
+solo comando:
+
+```powershell
+Copy-Item .env.example .env -ErrorAction SilentlyContinue
+docker compose up -d --build
+```
+
+| Servicio | URL |
+|---|---|
+| Frontend | `http://localhost:8094` |
+| API | `http://localhost:8084/api` |
+| Health | `http://localhost:8084/actuator/health` |
+| Swagger | `http://localhost:8084/swagger-ui.html` |
+
+Comprobaciones útiles:
+
+```powershell
+docker compose ps
+docker compose logs -f compras-service
+docker compose logs -f compras-web
+```
+
+El compose arranca el backend con `SPRING_PROFILES_ACTIVE=stub` para que el
+módulo sea funcional sin depender del Inventario real (A4b pendiente). Para
+integración, arranca con un perfil distinto de `stub` (por ejemplo
+`integration`) y apunta `INVENTARIO_SERVICE_URL` al servicio real de la red
+`erp-net`:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE="integration"
+$env:INVENTARIO_SERVICE_URL="http://inventario-service:8082"
+docker compose up -d
+```
+
+Para parar el módulo sin borrar los datos:
+
+```powershell
+docker compose down
+```
+
+Para borrar también el volumen de MySQL:
+
+```powershell
+docker compose down -v
+```
+
+Las imágenes locales se etiquetan como:
+
+- `ghcr.io/danielordaz/compras-service:1.0`
+- `ghcr.io/danielordaz/compras-web:1.0`
+
+Para publicarlas en GitHub Container Registry hace falta un PAT con permiso
+`write:packages`:
+
+```powershell
+docker login ghcr.io -u danielordaz
+docker compose push
 ```
 
 ## Variables de entorno
