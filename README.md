@@ -19,6 +19,22 @@ Repositorio del módulo **Compras — Aprovisionamiento** del ERP «Meseta».
 - Validación del producto en Inventario (I4).
 - Frontend de proveedores y catálogo.
 
+### Datos semilla
+
+`src/main/resources/data.sql` se ejecuta en cada arranque y usa `INSERT IGNORE`
+para no duplicar datos:
+
+- Proveedores fijos **1 Distrinfo Castilla**, **2 Papelería Central Norte** y
+  **3 TecnoImport Iberia**; datos adicionales a partir del **ID 100**.
+- **Distrinfo (1)** es preferente para los productos **1-4**.
+- **Papelería Central Norte (2)** es preferente para los productos **5-6**.
+- **TecnoImport (3)** es alternativa para los productos **1-4**.
+- Proveedor **100 Suministros del Norte**, inactivo, para probar el filtro de
+  inactivos; no participa en la propuesta de reposición.
+
+La propuesta de reposición debe usar el proveedor preferente de cada producto.
+Si no hay ninguno marcado, elige el proveedor activo con menor precio de compra.
+
 ## Paquete B
 
 - Entidades `PedidoCompra` y `LineaPedidoCompra` (estado `EstadoPedidoCompra`).
@@ -56,6 +72,7 @@ compras-erp/
 │  │  ├─ client/
 │  │  └─ exception/
 │  └─ main/resources/application.properties
+│     └─ data.sql              # Proveedores y catálogo semilla
 ├─ compras-web/             # HTML/CSS/JS del paquete A
 │  ├─ index.html
 │  ├─ proveedores.html
