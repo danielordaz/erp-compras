@@ -19,6 +19,22 @@ Repositorio del módulo **Compras — Aprovisionamiento** del ERP «Meseta».
 - Validación del producto en Inventario (I4).
 - Frontend de proveedores y catálogo.
 
+## Paquete B
+
+- Entidades `PedidoCompra` y `LineaPedidoCompra` (estado `EstadoPedidoCompra`).
+- Alta y edición (solo en `BORRADOR`) con total calculado, numeración
+  `PC-2026-0001` y fecha de entrega estimada por plazo.
+- Solo se piden productos del catálogo del proveedor; el precio se copia del catálogo.
+- Validación del solicitante en RRHH (I5): rol `COMPRAS` o `DIRECCION`.
+- Pendiente (siguiente PR): propuesta de reposición (I4) y frontend de pedidos.
+
+| Método | Endpoint |
+|---|---|
+| GET | `/api/pedidos-compra?estado=&proveedorId=` |
+| GET | `/api/pedidos-compra/{id}` |
+| POST | `/api/pedidos-compra` |
+| PUT | `/api/pedidos-compra/{id}` (solo BORRADOR) |
+
 ## Estructura
 
 ```text
@@ -229,6 +245,18 @@ No se debe versionar el archivo `.env`. Solo se versiona `.env.example`.
 
 El contrato real de Inventario v1.0 está revisado y probado. El detalle de
 campos, errores y perfiles está en `docs/INTEGRACIONES.md`.
+
+## Uso de asistentes de IA
+
+Declaración según el apartado 13 del enunciado (qué herramienta y para qué).
+
+| Paquete | Herramienta | Para qué se ha usado |
+|---|---|---|
+| B · Pedidos de compra | Claude (Anthropic) | Primer borrador de las entidades `PedidoCompra` y `LineaPedidoCompra`, los servicios, el cliente de RRHH (I5), los tests y la documentación del contrato. |
+
+Todo el código generado se ha revisado, ejecutado con `mvn test` y adaptado por
+el alumno responsable de cada paquete, que debe poder explicarlo y modificarlo
+en la defensa. Cada miembro del grupo añade aquí su fila si ha usado IA.
 
 ## Enlaces
 
