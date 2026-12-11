@@ -45,6 +45,18 @@ No hay que crear todas las tareas de golpe. Para reflejar el trabajo ya hecho, c
 | `[A14] Manual de usuario (RA3)` | Docs | Sprint 3 |
 | `[A15] Análisis ERP-CRM (RA1)` | Docs | Sprint 3 |
 
+## 2b. Paquete B (pedidos de compra)
+
+| Título | Componente | Sprint |
+|---|---|---|
+| `[B1] Entidades PedidoCompra y LineaPedidoCompra` | Backend | Sprint 1 |
+| `[B2] Alta y edición en BORRADOR con totales y numeración PC-AAAA-NNNN` | Backend | Sprint 1 |
+| `[B3] Cliente RRHH y validación del solicitante (I5)` | Integraciones | Sprint 2 |
+| `[B4] Propuesta de reposición con productos bajo mínimo (I4)` | Integraciones | Sprint 2 |
+| `[B5] Tests unitarios y de integración del paquete B` | Backend | Sprint 2 |
+| `[B6] Listado y formulario de pedidos con «Cargar propuesta de reposición»` | Frontend | Sprint 2 |
+| `[B7] Contrato OpenAPI y Postman del paquete B` | Docs | Sprint 2 |
+
 ## 3. Próximas tareas
 
 | Título | Componente | Prioridad |
