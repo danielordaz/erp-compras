@@ -35,3 +35,20 @@ export function formatearEuros(valor) {
 export function obtenerParametro(nombre) {
   return new URLSearchParams(window.location.search).get(nombre);
 }
+
+export function formatearFecha(valor) {
+  if (!valor) return '—';
+  const [anio, mes, dia] = String(valor).split('-');
+  return `${dia}/${mes}/${anio}`;
+}
+
+/** Id del empleado que usa la pantalla (aprobador), recordado en el navegador. */
+const CLAVE_EMPLEADO = 'compras.empleadoId';
+
+export function leerEmpleadoGuardado() {
+  return window.localStorage.getItem(CLAVE_EMPLEADO) || '';
+}
+
+export function guardarEmpleado(id) {
+  window.localStorage.setItem(CLAVE_EMPLEADO, id);
+}

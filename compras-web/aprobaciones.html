@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bandeja de aprobación · Compras</title>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="aprobaciones.html" aria-current="page">Aprobaciones</a>
+        <a href="recepcion.html">Recepción</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1>Bandeja de aprobación</h1>
+        <p>Pedidos de compra pendientes de aprobar. Por encima de <strong>3.000 €</strong> solo aprueba Dirección.</p>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+
+    <form id="form-aprobador" class="toolbar" autocomplete="off">
+      <div class="field">
+        <label for="aprobador">Tu id de empleado (RRHH)</label>
+        <input id="aprobador" name="aprobador" type="number" min="1" step="1" required placeholder="Ej. 1">
+      </div>
+      <button class="btn btn-secondary" type="submit">Actualizar bandeja</button>
+      <span class="muted small">Se valida en RRHH: rol COMPRAS o DIRECCION.</span>
+    </form>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th>Solicitante</th>
+            <th>Líneas</th>
+            <th class="num">Total</th>
+            <th>Aprueba</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="pedidos-body">
+          <tr><td colspan="8" class="empty">Cargando pedidos...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <dialog id="dialogo-rechazo" class="dialog">
+      <form id="form-rechazo" method="dialog" class="stack">
+        <h2>Rechazar <span id="rechazo-numero"></span></h2>
+        <p class="muted small">El pedido vuelve a borrador para que el solicitante lo corrija.</p>
+        <div class="field">
+          <label for="motivo">Motivo</label>
+          <textarea id="motivo" name="motivo" rows="3" maxlength="500" required></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-danger" type="submit" value="rechazar">Rechazar pedido</button>
+          <button class="btn btn-secondary" type="button" id="cancelar-rechazo">Volver</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <script type="module" src="js/aprobaciones.js?v=1"></script>
+</body>
+</html>

@@ -85,3 +85,43 @@ export function eliminarCatalogo(catalogoId) {
 export function buscarCatalogoPorProducto(productoId) {
   return request(`/catalogo?productoId=${encodeURIComponent(productoId)}`);
 }
+
+// ---------------------------------------------------------------------------
+// Paquete C: flujo de aprobación y recepción de pedidos de compra.
+
+export function listarPedidos({ estado = '', proveedorId = '' } = {}) {
+  const params = new URLSearchParams();
+  if (estado) params.set('estado', estado);
+  if (proveedorId) params.set('proveedorId', proveedorId);
+
+  const query = params.toString();
+  return request(`/pedidos-compra${query ? `?${query}` : ''}`);
+}
+
+export function obtenerPedido(id) {
+  return request(`/pedidos-compra/${id}`);
+}
+
+function transicion(id, accion, cuerpo) {
+  return request(`/pedidos-compra/${id}/${accion}`, {
+    method: 'POST',
+    ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {})
+  });
+}
+
+export function aprobarPedido(id, aprobadorId) {
+  return transicion(id, 'aprobar', { aprobadorId: Number(aprobadorId) });
+}
+
+export function rechazarPedido(id, aprobadorId, motivo) {
+  return transicion(id, 'rechazar', { aprobadorId: Number(aprobadorId), motivo });
+}
+
+export function enviarPedido(id) {
+  return transicion(id, 'enviar');
+}
+
+/** lineas: [{ lineaId, cantidad }]; vacío o sin indicar = recibir todo lo pendiente. */
+export function recibirPedido(id, lineas = []) {
+  return transicion(id, 'recibir', { lineas });
+}
