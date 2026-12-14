@@ -1,8 +1,13 @@
 package es.meseta.erp.compras.client;
 
+import es.meseta.erp.compras.client.dto.MovimientoDTO;
 import es.meseta.erp.compras.client.dto.ProductoDTO;
 import es.meseta.erp.compras.exception.RecursoNoEncontradoException;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +23,10 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("stub")
 public class InventarioStubClient implements InventarioClient {
+
+    private static final Logger log = LoggerFactory.getLogger(InventarioStubClient.class);
+
+    private final List<MovimientoDTO> movimientos = new CopyOnWriteArrayList<>();
 
     private static final Map<Long, ProductoDTO> PRODUCTOS = Map.of(
             1L, new ProductoDTO(1L, "PORT-001", "Portátil 15\"",
@@ -41,5 +50,29 @@ public class InventarioStubClient implements InventarioClient {
             throw new RecursoNoEncontradoException("No existe el producto con id " + id);
         }
         return producto;
+    }
+
+    /**
+     * Guarda el movimiento en memoria (no cambia el stock de los productos
+     * semilla) para poder comprobar en la demo y en los tests qué ENTRADAS
+     * se habrían enviado a Inventario.
+     */
+    @Override
+    public void registrarMovimiento(MovimientoDTO movimiento) {
+        obtenerProducto(movimiento.productoId());
+        movimientos.add(movimiento);
+        log.info("[stub Inventario] {} de {} uds. del producto {} (ref. {})",
+                movimiento.tipo(), movimiento.cantidad(), movimiento.productoId(), movimiento.referenciaExterna());
+    }
+
+    /** Movimientos registrados desde que arrancó la aplicación. */
+    public List<MovimientoDTO> getMovimientos() {
+        return List.copyOf(movimientos);
+    }
+
+    public List<MovimientoDTO> movimientosDe(String referenciaExterna) {
+        return movimientos.stream()
+                .filter(m -> referenciaExterna.equals(m.referenciaExterna()))
+                .toList();
     }
 }
