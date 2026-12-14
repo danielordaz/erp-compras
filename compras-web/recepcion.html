@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recepción de mercancía · Compras</title>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="aprobaciones.html">Aprobaciones</a>
+        <a href="recepcion.html" aria-current="page">Recepción</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1>Recepción de mercancía</h1>
+        <p>Envía los pedidos aprobados al proveedor y registra lo que llega. Cada línea recibida genera una
+          <strong>ENTRADA</strong> en Inventario con el número del pedido.</p>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Aprobados pendientes de enviar</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Número</th><th>Proveedor</th><th>Entrega prevista</th><th class="num">Total</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="aprobados-body">
+              <tr><td colspan="5" class="empty">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Enviados: pendientes de recibir</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Número</th><th>Proveedor</th><th>Entrega prevista</th><th>Recibido</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="enviados-body">
+              <tr><td colspan="5" class="empty">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panel-recepcion" class="card editing hidden" aria-live="polite">
+        <h2>Recepcionar <span id="recepcion-numero"></span></h2>
+        <p class="muted small" id="recepcion-proveedor"></p>
+        <form id="form-recepcion">
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Producto</th><th>Ref. proveedor</th>
+                  <th class="num">Pedido</th><th class="num">Ya recibido</th><th class="num">Pendiente</th>
+                  <th>Recibo ahora</th>
+                </tr>
+              </thead>
+              <tbody id="lineas-body"></tbody>
+            </table>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Registrar recepción</button>
+            <button class="btn btn-secondary" type="button" id="todo-pendiente">Todo lo pendiente</button>
+            <button class="btn btn-secondary" type="button" id="cerrar-recepcion">Cerrar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/recepcion.js?v=1"></script>
+</body>
+</html>

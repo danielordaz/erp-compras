@@ -5,7 +5,7 @@
 > (`docs/openapi.yaml` del módulo Inventario, Grupo 2, `inventario-service:8082`).
 
 Este documento resume qué consume y qué expone Compras: el paquete A
-(proveedores y catálogo) y el paquete B (pedidos de compra). La recepción (paquete C) usa los mismos contratos.
+(proveedores y catálogo) y el paquete B (pedidos de compra). El paquete C (aprobación y recepción) usa los mismos contratos y añade el registro de movimientos.
 
 ## I4 · Compras consume Inventario
 
@@ -131,8 +131,52 @@ servicio caído).
 
 - I4 `GET /api/productos/bajo-minimo` para la propuesta de reposición.
 
-## Pendiente para el paquete C
+## Paquete C
 
-- `POST /api/movimientos` de Inventario para registrar la ENTRADA al recibir.
-- Validación del aprobador con `RrhhClient` (rol `DIRECCION` por encima del
-  umbral de 3.000 €; `COMPRAS` o `DIRECCION` por debajo).
+### I4 · ENTRADAS en Inventario al recibir
+
+| Elemento | Valor |
+|---|---|
+| Método y ruta | `POST /api/movimientos` |
+| Cuándo | `POST /api/pedidos-compra/{id}/recibir`, una llamada por línea recibida |
+| Respuesta correcta | `201` (Compras ignora el cuerpo) |
+| Producto inexistente | `404` → Compras responde `404` |
+| `400` / `409` de Inventario | Compras responde `409` con el mensaje de Inventario |
+| Timeout, conexión rechazada, `5xx` | Compras responde `503` |
+
+Cuerpo que envía Compras (`MovimientoDTO`):
+
+```json
+{
+  "productoId": 2,
+  "tipo": "ENTRADA",
+  "cantidad": 9,
+  "referenciaExterna": "PC-2026-0007",
+  "observaciones": "Recepción del pedido de compra PC-2026-0007"
+}
+```
+
+Inventario está en otro servicio y no participa en la transacción de Compras.
+Para no perder ni duplicar entradas, cada línea se marca como recibida justo
+después de que Inventario acepte su ENTRADA. Si Inventario cae a mitad, las
+líneas ya enviadas quedan recibidas y el reintento solo envía las pendientes.
+
+En el perfil `stub`, `InventarioStubClient` guarda los movimientos en memoria y
+los escribe en el log (`[stub Inventario] ENTRADA de ...`).
+
+> **Pendiente de confirmar con el Grupo 2:** los nombres exactos de los campos
+> de `POST /api/movimientos` (el enunciado solo fija `tipo` y
+> `referenciaExterna`). Si difieren, basta con cambiar `MovimientoDTO`.
+
+### I5 · Validación del aprobador
+
+Se reutiliza `RrhhClient` (`GET /api/empleados/{id}`).
+
+| Total del pedido | Roles que pueden aprobar o rechazar |
+|---|---|
+| Hasta 3.000 € (incluido) | `COMPRAS`, `DIRECCION` |
+| Más de 3.000 € | `DIRECCION` |
+
+El umbral se configura con `compras.umbral-aprobacion`
+(`COMPRAS_UMBRAL_APROBACION`). Empleado inexistente: `404`; inactivo o con
+otro rol: `409`; RRHH caído: `503`.

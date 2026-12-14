@@ -31,6 +31,8 @@ tags:
     description: Productos y precios de compra por proveedor
   - name: Pedidos de compra
     description: Alta, edición en borrador y consulta de pedidos (paquete B)
+  - name: Flujo de pedidos
+    description: Aprobación con umbral y recepción de mercancía (paquete C)
 
 paths:
   /api/proveedores:
@@ -451,7 +453,187 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /api/pedidos-compra/{id}/solicitar-aprobacion:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Enviar a aprobación (BORRADOR → PENDIENTE_APROBACION)
+      description: |
+        Limpia el motivo del rechazo anterior, si lo había.
+      operationId: solicitarAprobacionPedido
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/aprobar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Aprobar (PENDIENTE_APROBACION → APROBADO)
+      description: |
+        El aprobador se valida en RRHH (I5). Hasta `compras.umbral-aprobacion`
+        (3.000 € por defecto) puede aprobar el rol COMPRAS o DIRECCION; por encima,
+        solo DIRECCION. Rol no permitido o empleado inactivo: `409`.
+      operationId: aprobarPedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AprobacionRequest'
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/rechazar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Rechazar (PENDIENTE_APROBACION → BORRADOR)
+      description: |
+        Quien rechaza debe poder aprobar ese importe. El motivo se guarda como
+        `motivoRechazo` con el nombre del empleado y el pedido vuelve a ser editable.
+      operationId: rechazarPedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RechazoRequest'
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/enviar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Marcar como enviado al proveedor (APROBADO → ENVIADO)
+      description: |
+        Sin cuerpo.
+      operationId: enviarPedido
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/recibir:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Recibir mercancía (ENVIADO → RECIBIDO)
+      description: |
+        Registra en Inventario una ENTRADA por línea (`POST /api/movimientos`, I4)
+        con `referenciaExterna` = número del pedido. Sin cuerpo se recibe todo lo
+        pendiente; con líneas se admite una recepción parcial y el pedido sigue en
+        `ENVIADO` hasta completarse. Si Inventario cae a mitad responde `503`; las
+        líneas ya aceptadas quedan recibidas y al reintentar solo se envía el resto.
+      operationId: recibirPedido
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecepcionRequest'
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/cancelar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Cancelar (BORRADOR o APROBADO → CANCELADO)
+      description: |
+        Un pedido pendiente de aprobación, enviado o recibido no se cancela (`409`).
+      operationId: cancelarPedido
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
+  parameters:
+    PedidoId:
+      name: id
+      in: path
+      required: true
+      description: Identificador del pedido de compra.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
   responses:
     BadRequest:
       description: Datos de entrada no válidos.
@@ -830,10 +1012,80 @@ components:
           format: double
           description: Suma de importes de línea, sin IVA.
           example: 994.50
+        fechaRecepcion:
+          type: string
+          format: date
+          nullable: true
+          description: Fecha en que se completó la recepción (paquete C).
+          example: null
+        motivoRechazo:
+          type: string
+          nullable: true
+          description: Último rechazo, con el nombre de quien rechazó.
+          example: null
+        requiereDireccion:
+          type: boolean
+          description: true si el total supera el umbral y solo puede aprobar DIRECCION.
+          example: false
         lineas:
           type: array
           items:
             $ref: '#/components/schemas/LineaPedidoCompraResponse'
+
+    AprobacionRequest:
+      type: object
+      required:
+        - aprobadorId
+      properties:
+        aprobadorId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Empleado de RRHH que aprueba (I5).
+          example: 1
+
+    RechazoRequest:
+      type: object
+      required:
+        - aprobadorId
+        - motivo
+      properties:
+        aprobadorId:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 1
+        motivo:
+          type: string
+          maxLength: 500
+          example: Pide otro presupuesto a TecnoImport
+
+    LineaRecepcionRequest:
+      type: object
+      required:
+        - lineaId
+        - cantidad
+      properties:
+        lineaId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Id de la línea del pedido (no del producto).
+          example: 12
+        cantidad:
+          type: integer
+          minimum: 0
+          description: Unidades que llegan ahora; no puede superar lo pendiente.
+          example: 5
+
+    RecepcionRequest:
+      type: object
+      description: Opcional. Sin cuerpo o con lineas vacío se recibe todo lo pendiente.
+      properties:
+        lineas:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineaRecepcionRequest'
 
     ErrorResponse:
       type: object

@@ -8,6 +8,7 @@ import es.meseta.erp.compras.model.ProductoProveedor;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +19,18 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class PedidoCompraMapper {
+
+    private final PoliticaAprobacion politica;
+
+    @Autowired
+    public PedidoCompraMapper(PoliticaAprobacion politica) {
+        this.politica = politica;
+    }
+
+    /** Mapper con el umbral por defecto (3.000 €), para tests unitarios. */
+    public PedidoCompraMapper() {
+        this(PoliticaAprobacion.porDefecto());
+    }
 
     public PedidoCompraResponse toResponse(PedidoCompra pedido) {
         Map<Long, String> referencias = pedido.getProveedor().getCatalogo().stream()
@@ -37,6 +50,9 @@ public class PedidoCompraMapper {
                 pedido.getAprobadorId(),
                 pedido.getEstado(),
                 pedido.getTotal(),
+                pedido.getFechaRecepcion(),
+                pedido.getMotivoRechazo(),
+                politica.requiereDireccion(pedido.getTotal()),
                 pedido.getLineas().stream()
                         .map(linea -> toLineaResponse(linea, referencias::get))
                         .toList()
