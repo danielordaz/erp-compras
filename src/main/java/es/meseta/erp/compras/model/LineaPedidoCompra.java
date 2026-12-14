@@ -64,6 +64,28 @@ public class LineaPedidoCompra {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** Unidades que faltan por recibir. */
+    public int getCantidadPendiente() {
+        return cantidad - cantidadRecibida;
+    }
+
+    public boolean estaCompleta() {
+        return getCantidadPendiente() <= 0;
+    }
+
+    /**
+     * Suma unidades recibidas. No se puede recibir más de lo pendiente.
+     *
+     * @throws IllegalArgumentException si la cantidad no es positiva o supera lo pendiente
+     */
+    public void registrarRecepcion(int unidades) {
+        if (unidades <= 0 || unidades > getCantidadPendiente()) {
+            throw new IllegalArgumentException("Cantidad a recibir no válida: " + unidades
+                    + " (pendiente " + getCantidadPendiente() + ")");
+        }
+        this.cantidadRecibida += unidades;
+    }
+
     public Long getId() {
         return id;
     }

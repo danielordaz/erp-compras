@@ -7,6 +7,11 @@ import java.util.List;
 
 /**
  * Pedido de compra devuelto por la API.
+ *
+ * @param fechaRecepcion  fecha en la que se completó la recepción (paquete C)
+ * @param motivoRechazo   motivo del último rechazo, si lo hubo (paquete C)
+ * @param requiereDireccion true si el total supera el umbral de aprobación y
+ *                          solo puede aprobarlo alguien con rol DIRECCION
  */
 public record PedidoCompraResponse(
         Long id,
@@ -19,6 +24,9 @@ public record PedidoCompraResponse(
         Long aprobadorId,
         EstadoPedidoCompra estado,
         BigDecimal total,
+        LocalDate fechaRecepcion,
+        String motivoRechazo,
+        boolean requiereDireccion,
         List<LineaPedidoCompraResponse> lineas
 ) {
 }

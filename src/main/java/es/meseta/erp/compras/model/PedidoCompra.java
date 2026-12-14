@@ -58,6 +58,14 @@ public class PedidoCompra {
     @Column(name = "aprobador_id")
     private Long aprobadorId;
 
+    /** Fecha en la que se recibió toda la mercancía (paquete C). */
+    @Column(name = "fecha_recepcion")
+    private LocalDate fechaRecepcion;
+
+    /** Motivo del último rechazo; se limpia al volver a solicitar aprobación. */
+    @Column(name = "motivo_rechazo", length = 500)
+    private String motivoRechazo;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private EstadoPedidoCompra estado = EstadoPedidoCompra.BORRADOR;
@@ -152,6 +160,27 @@ public class PedidoCompra {
 
     public void setAprobadorId(Long aprobadorId) {
         this.aprobadorId = aprobadorId;
+    }
+
+    public LocalDate getFechaRecepcion() {
+        return fechaRecepcion;
+    }
+
+    public void setFechaRecepcion(LocalDate fechaRecepcion) {
+        this.fechaRecepcion = fechaRecepcion;
+    }
+
+    public String getMotivoRechazo() {
+        return motivoRechazo;
+    }
+
+    public void setMotivoRechazo(String motivoRechazo) {
+        this.motivoRechazo = motivoRechazo;
+    }
+
+    /** true si todas las líneas tienen recibida toda la cantidad pedida. */
+    public boolean estaCompletamenteRecibido() {
+        return !lineas.isEmpty() && lineas.stream().allMatch(LineaPedidoCompra::estaCompleta);
     }
 
     public EstadoPedidoCompra getEstado() {
