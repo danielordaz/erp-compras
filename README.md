@@ -51,6 +51,36 @@ Si no hay ninguno marcado, elige el proveedor activo con menor precio de compra.
 | POST | `/api/pedidos-compra` |
 | PUT | `/api/pedidos-compra/{id}` (solo BORRADOR) |
 
+## Paquete C
+
+Flujo de aprobación con umbral y recepción de mercancía.
+
+```
+BORRADOR -> PENDIENTE_APROBACION -> APROBADO -> ENVIADO -> RECIBIDO
+    ^               |                  |
+    +-- rechazar ---+                  +--> CANCELADO (también desde BORRADOR)
+```
+
+- Transiciones en `EstadoPedidoCompra`; una no permitida responde `409`.
+- Umbral `compras.umbral-aprobacion` (`COMPRAS_UMBRAL_APROBACION`, 3.000 € por
+  defecto): por encima solo aprueba `DIRECCION`; hasta ese importe, `COMPRAS` o
+  `DIRECCION`. El aprobador se valida en RRHH (I5).
+- Rechazar devuelve el pedido a `BORRADOR` con `motivoRechazo`.
+- Recibir registra una `ENTRADA` por línea en Inventario (I4) con
+  `referenciaExterna` = número del pedido. Admite recepción parcial. Cada línea se
+  confirma tras aceptarla Inventario, así un reintento después de un `503` no
+  duplica entradas.
+- Pantallas: `aprobaciones.html` (bandeja) y `recepcion.html`.
+
+| Método | Endpoint | Cuerpo |
+|---|---|---|
+| POST | `/api/pedidos-compra/{id}/solicitar-aprobacion` | — |
+| POST | `/api/pedidos-compra/{id}/aprobar` | `{ "aprobadorId": 1 }` |
+| POST | `/api/pedidos-compra/{id}/rechazar` | `{ "aprobadorId": 1, "motivo": "..." }` |
+| POST | `/api/pedidos-compra/{id}/enviar` | — |
+| POST | `/api/pedidos-compra/{id}/recibir` | opcional: `{ "lineas": [{ "lineaId": 3, "cantidad": 5 }] }` |
+| POST | `/api/pedidos-compra/{id}/cancelar` | — |
+
 ## Estructura
 
 ```text
@@ -240,6 +270,7 @@ El compose global debe usar solo `image:` con esas etiquetas, nunca `build:`.
 | `INVENTARIO_SERVICE_URL` | `http://inventario-service:8082` | URL base de Inventario |
 | `RRHH_SERVICE_URL` | `http://rrhh-service:8085` | URL base de RRHH |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:8080,http://localhost:8094` | Orígenes permitidos |
+| `COMPRAS_UMBRAL_APROBACION` | `3000` | Importe por encima del cual solo aprueba DIRECCION |
 
 No se debe versionar el archivo `.env`. Solo se versiona `.env.example`.
 
@@ -270,6 +301,7 @@ Declaración según el apartado 13 del enunciado (qué herramienta y para qué).
 | Paquete | Herramienta | Para qué se ha usado |
 |---|---|---|
 | B · Pedidos de compra | Claude (Anthropic) | Primer borrador de las entidades `PedidoCompra` y `LineaPedidoCompra`, los servicios, el cliente de RRHH (I5), los tests y la documentación del contrato. |
+| C · Aprobación y recepción | Claude Code (Anthropic) | Implementación del flujo de estados, la validación del aprobador con umbral, la recepción con entradas en Inventario, las pantallas de aprobación y recepción, los tests y esta documentación. Los commits llevan la línea `Co-Authored-By: Claude`. |
 
 Todo el código generado se ha revisado, ejecutado con `mvn test` y adaptado por
 el alumno responsable de cada paquete, que debe poder explicarlo y modificarlo
