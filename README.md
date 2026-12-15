@@ -42,7 +42,10 @@ Si no hay ninguno marcado, elige el proveedor activo con menor precio de compra.
   `PC-2026-0001` y fecha de entrega estimada por plazo.
 - Solo se piden productos del catálogo del proveedor; el precio se copia del catálogo.
 - Validación del solicitante en RRHH (I5): rol `COMPRAS` o `DIRECCION`.
-- Pendiente (siguiente PR): propuesta de reposición (I4) y frontend de pedidos.
+- Propuesta de reposición (`GET /api/reposicion/propuesta`, I4): productos
+  bajo mínimo, `2 × stockMinimo − stockActual`, proveedor preferente.
+- Frontend: listado de pedidos y formulario con líneas dinámicas, total en
+  vivo y botón «Cargar propuesta de reposición».
 
 | Método | Endpoint |
 |---|---|
@@ -50,6 +53,7 @@ Si no hay ninguno marcado, elige el proveedor activo con menor precio de compra.
 | GET | `/api/pedidos-compra/{id}` |
 | POST | `/api/pedidos-compra` |
 | PUT | `/api/pedidos-compra/{id}` (solo BORRADOR) |
+| GET | `/api/reposicion/propuesta[?proveedorId=]` |
 
 ## Paquete C
 
@@ -103,11 +107,13 @@ compras-erp/
 │  │  └─ exception/
 │  └─ main/resources/application.properties
 │     └─ data.sql              # Proveedores y catálogo semilla
-├─ compras-web/             # HTML/CSS/JS del paquete A
+├─ compras-web/             # HTML/CSS/JS de los paquetes A y B
 │  ├─ index.html
 │  ├─ proveedores.html
 │  ├─ proveedor-form.html
 │  ├─ proveedor-detalle.html
+│  ├─ pedidos.html          # paquete B
+│  ├─ pedido-form.html      # paquete B
 │  ├─ css/
 │  ├─ js/
 │  ├─ Dockerfile            # Nginx
@@ -300,7 +306,7 @@ Declaración según el apartado 13 del enunciado (qué herramienta y para qué).
 
 | Paquete | Herramienta | Para qué se ha usado |
 |---|---|---|
-| B · Pedidos de compra | Claude (Anthropic) | Primer borrador de las entidades `PedidoCompra` y `LineaPedidoCompra`, los servicios, el cliente de RRHH (I5), los tests y la documentación del contrato. |
+| B · Pedidos de compra | Claude (Anthropic) | Primer borrador de las entidades `PedidoCompra` y `LineaPedidoCompra`, los servicios, el cliente de RRHH (I5), la propuesta de reposición (I4), el frontal de pedidos, los tests y la documentación del contrato. |
 | C · Aprobación y recepción | Claude Code (Anthropic) | Implementación del flujo de estados, la validación del aprobador con umbral, la recepción con entradas en Inventario, las pantallas de aprobación y recepción, los tests y esta documentación. Los commits llevan la línea `Co-Authored-By: Claude`. |
 
 Todo el código generado se ha revisado, ejecutado con `mvn test` y adaptado por

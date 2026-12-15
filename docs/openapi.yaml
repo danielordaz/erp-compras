@@ -7,10 +7,11 @@ info:
     Contrato del módulo de Compras y aprovisionamiento del ERP Meseta (Grupo 4).
 
     Este documento cubre el paquete A (proveedores y su catálogo de
-    productos) y el paquete B (pedidos de compra).
+    productos) y el paquete B (pedidos de compra y propuesta de reposición).
 
     Integraciones implicadas:
-    - **I4**: validación del producto en Inventario al añadirlo al catálogo.
+    - **I4**: validación del producto en Inventario al añadirlo al catálogo
+      (A) y productos bajo mínimo para la propuesta de reposición (B).
     - **I5**: validación del solicitante del pedido de compra en RRHH (B).
     - **I8**: consulta de proveedores y precios de compra de un producto,
       consumida por Inventario.
@@ -33,6 +34,8 @@ tags:
     description: Alta, edición en borrador y consulta de pedidos (paquete B)
   - name: Flujo de pedidos
     description: Aprobación con umbral y recepción de mercancía (paquete C)
+  - name: Reposición
+    description: Propuesta de reposición a partir de los productos bajo mínimo (paquete B)
 
 paths:
   /api/proveedores:
@@ -621,6 +624,45 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/reposicion/propuesta:
+    get:
+      tags:
+        - Reposición
+      summary: Propuesta de reposición (I4)
+      description: |
+        Consulta a Inventario los productos bajo mínimo
+        (`GET /api/productos/bajo-minimo`) y sugiere para cada uno
+        `cantidadSugerida = 2 × stockMinimo − stockActual` unidades del
+        proveedor preferente (o, sin preferente, del más barato).
+
+        Si ningún proveedor activo tiene el producto en su catálogo, la línea se
+        devuelve con los campos de proveedor a `null` para avisar al usuario.
+
+        Con `proveedorId` se limita a los productos que suministra ese
+        proveedor, a su precio (lo usa el formulario cuando el proveedor ya está
+        elegido).
+      operationId: obtenerPropuestaReposicion
+      parameters:
+        - name: proveedorId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Líneas sugeridas (array, puede ser vacío).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PropuestaReposicionLinea'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
 components:
   parameters:
@@ -1086,6 +1128,59 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LineaRecepcionRequest'
+    PropuestaReposicionLinea:
+      type: object
+      properties:
+        productoId:
+          type: integer
+          format: int64
+          example: 2
+        sku:
+          type: string
+          example: MON-024
+        nombre:
+          type: string
+          example: Monitor 24"
+        stockActual:
+          type: integer
+          example: 1
+        stockMinimo:
+          type: integer
+          example: 5
+        cantidadSugerida:
+          type: integer
+          description: 2 × stockMinimo − stockActual
+          example: 9
+        proveedorId:
+          type: integer
+          format: int64
+          nullable: true
+          example: 1
+        proveedorNombre:
+          type: string
+          nullable: true
+          example: Distrinfo Castilla
+        referenciaProveedor:
+          type: string
+          nullable: true
+          example: DI-MON24
+        precioCompra:
+          type: number
+          format: double
+          nullable: true
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          nullable: true
+          example: 5
+        preferente:
+          type: boolean
+          example: true
+        importe:
+          type: number
+          format: double
+          nullable: true
+          example: 994.50
 
     ErrorResponse:
       type: object
