@@ -12,6 +12,7 @@ COPY proveedor-form.html /usr/share/nginx/html/
 COPY proveedor-detalle.html /usr/share/nginx/html/
 COPY css/ /usr/share/nginx/html/css/
 COPY js/ /usr/share/nginx/html/js/
+COPY dashboard.html /usr/share/nginx/html/
 
 EXPOSE 80
 

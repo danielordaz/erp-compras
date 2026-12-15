@@ -125,3 +125,7 @@ export function enviarPedido(id) {
 export function recibirPedido(id, lineas = []) {
   return transicion(id, 'recibir', { lineas });
 }
+
+export function obtenerEstadisticas() {
+  return request('/estadisticas');
+}
