@@ -90,7 +90,7 @@ function inicializarCatalogo() {
           const plazo = fila.plazoEntregaDias != null ? escapeHtml(fila.plazoEntregaDias) : '—';
           return `
             <tr>
-              <td>${escapeHtml(fila.id ?? '—')}</td>
+              <td>${escapeHtml(fila.proveedorId ?? fila.id ?? '—')}</td>
               <td>${escapeHtml(proveedor)}</td>
               <td>${escapeHtml(precio)}</td>
               <td>${plazo}</td>
