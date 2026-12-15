@@ -43,6 +43,25 @@ public class InventarioStubClient implements InventarioClient {
                     "Tóner HP", 8, 6, true)
     );
 
+    /**
+     * Situación simulada para la propuesta de reposición (paquete B).
+     *
+     * <p>Con los datos semilla ningún producto está bajo mínimo, así que el stub
+     * simula el estado del escenario E2E después de vender 5 monitores
+     * (MON-024: 6 - 5 = 1) y un tóner con poco stock (TON-HP: 4 de 6).</p>
+     */
+    private static final List<ProductoDTO> BAJO_MINIMO = List.of(
+            new ProductoDTO(2L, "MON-024", "Monitor 24\"",
+                    "Monitor 24\"", 1, 5, true),
+            new ProductoDTO(6L, "TON-HP", "Tóner HP",
+                    "Tóner HP", 4, 6, true)
+    );
+
+    @Override
+    public List<ProductoDTO> listarBajoMinimo() {
+        return BAJO_MINIMO;
+    }
+
     @Override
     public ProductoDTO obtenerProducto(Long id) {
         ProductoDTO producto = PRODUCTOS.get(id);

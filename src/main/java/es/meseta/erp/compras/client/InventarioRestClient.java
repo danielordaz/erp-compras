@@ -5,6 +5,8 @@ import es.meseta.erp.compras.client.dto.ProductoDTO;
 import es.meseta.erp.compras.exception.RecursoNoEncontradoException;
 import es.meseta.erp.compras.exception.ReglaNegocioException;
 import es.meseta.erp.compras.exception.ServicioExternoNoDisponibleException;
+import java.util.Arrays;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
@@ -79,6 +81,26 @@ public class InventarioRestClient implements InventarioClient {
                         + " del producto " + movimiento.productoId() + ": " + ex.getResponseBodyAsString());
             }
             throw new ServicioExternoNoDisponibleException("Inventario", ex);
+        } catch (RestClientException ex) {
+            throw new ServicioExternoNoDisponibleException("Inventario", ex);
+        }
+    }
+
+    /**
+     * I4 (paquete B): {@code GET /api/productos/bajo-minimo}.
+     *
+     * <p>Cualquier error de Inventario (incluido un 404 si el endpoint no
+     * existiera) se trata como servicio no disponible: sin esa lista no se
+     * puede calcular la propuesta.</p>
+     */
+    @Override
+    public List<ProductoDTO> listarBajoMinimo() {
+        try {
+            ProductoDTO[] productos = restClient.get()
+                    .uri("/api/productos/bajo-minimo")
+                    .retrieve()
+                    .body(ProductoDTO[].class);
+            return productos == null ? List.of() : Arrays.asList(productos);
         } catch (RestClientException ex) {
             throw new ServicioExternoNoDisponibleException("Inventario", ex);
         }

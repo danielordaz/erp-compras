@@ -2,6 +2,7 @@ package es.meseta.erp.compras.client;
 
 import es.meseta.erp.compras.client.dto.MovimientoDTO;
 import es.meseta.erp.compras.client.dto.ProductoDTO;
+import java.util.List;
 
 /**
  * Cliente REST hacia Inventario (integración I4).
@@ -25,4 +26,13 @@ public interface InventarioClient {
      * @throws es.meseta.erp.compras.exception.ServicioExternoNoDisponibleException si Inventario no responde
      */
     void registrarMovimiento(MovimientoDTO movimiento);
+
+    /**
+     * Productos con {@code stockActual < stockMinimo}
+     * ({@code GET /api/productos/bajo-minimo}). Lo usa la propuesta de
+     * reposición del paquete B.
+     *
+     * @throws es.meseta.erp.compras.exception.ServicioExternoNoDisponibleException si Inventario no responde
+     */
+    List<ProductoDTO> listarBajoMinimo();
 }
