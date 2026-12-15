@@ -10,6 +10,10 @@ COPY index.html /usr/share/nginx/html/
 COPY proveedores.html /usr/share/nginx/html/
 COPY proveedor-form.html /usr/share/nginx/html/
 COPY proveedor-detalle.html /usr/share/nginx/html/
+COPY pedidos.html /usr/share/nginx/html/
+COPY pedido-form.html /usr/share/nginx/html/
+COPY aprobaciones.html /usr/share/nginx/html/
+COPY recepcion.html /usr/share/nginx/html/
 COPY css/ /usr/share/nginx/html/css/
 COPY js/ /usr/share/nginx/html/js/
 

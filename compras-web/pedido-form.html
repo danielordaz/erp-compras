@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedido de compra · Compras</title>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="pedidos.html">Pedidos de compra</a>
+        <a href="aprobaciones.html">Aprobaciones</a>
+        <a href="recepcion.html">Recepción</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page stack">
+    <div class="page-header">
+      <div>
+        <h1 id="titulo">Nuevo pedido de compra</h1>
+        <p id="subtitulo">El pedido se guarda en borrador. El precio de cada línea es el del catálogo del proveedor.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-secondary" href="pedidos.html">Volver al listado</a>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+    <div id="propuesta-info" class="alert hidden" role="status"></div>
+
+    <form id="pedido-form" autocomplete="off" novalidate>
+      <fieldset id="campos" class="stack">
+        <section class="card">
+          <h2>Datos del pedido</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="proveedorId">Proveedor *</label>
+              <select id="proveedorId" name="proveedorId" required>
+                <option value="">Selecciona un proveedor…</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="solicitanteId">Solicitante (ID de empleado en RRHH) *</label>
+              <input id="solicitanteId" name="solicitanteId" type="number" min="1" step="1" required
+                     list="solicitantes-semilla" placeholder="5">
+              <datalist id="solicitantes-semilla">
+                <option value="5">Elena Ruiz Pastor · COMPRAS</option>
+                <option value="1">Marta Gil Herrero · DIRECCION</option>
+              </datalist>
+              <span class="muted small">Debe tener rol COMPRAS o DIRECCION en RRHH.</span>
+            </div>
+            <div class="field">
+              <label for="fechaEntregaPrevista">Entrega prevista</label>
+              <input id="fechaEntregaPrevista" name="fechaEntregaPrevista" type="date">
+              <span class="muted small">Si la dejas vacía se calcula con el mayor plazo de entrega.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="page-header">
+            <div>
+              <h2>Líneas</h2>
+              <p class="muted">Solo se pueden pedir productos del catálogo del proveedor.</p>
+            </div>
+            <div class="actions">
+              <button id="cargar-propuesta" class="btn btn-secondary" type="button">Cargar propuesta de reposición</button>
+              <button id="anadir-linea" class="btn btn-secondary" type="button">Añadir línea</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="lineas-table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th class="num">Cantidad</th>
+                  <th class="num">Precio compra</th>
+                  <th class="num">Importe</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="lineas-body">
+                <tr><td colspan="5" class="empty">Selecciona un proveedor para añadir líneas.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="lineas-footer">
+            <span class="muted small">Importes sin IVA, a precio de compra.</span>
+            <div class="total-box">
+              <span>Total</span>
+              <strong id="total">0,00 €</strong>
+            </div>
+          </div>
+        </section>
+      </fieldset>
+
+      <div class="form-actions">
+        <button id="guardar" class="btn btn-primary" type="submit">Guardar pedido</button>
+        <a class="btn btn-secondary" href="pedidos.html">Cancelar</a>
+      </div>
+    </form>
+  </main>
+
+  <script type="module" src="js/pedido-form.js?v=1"></script>
+</body>
+</html>

@@ -36,6 +36,20 @@ export function obtenerParametro(nombre) {
   return new URLSearchParams(window.location.search).get(nombre);
 }
 
+const ESTADOS_PEDIDO = {
+  BORRADOR: 'Borrador',
+  PENDIENTE_APROBACION: 'Pendiente de aprobación',
+  APROBADO: 'Aprobado',
+  ENVIADO: 'Enviado',
+  RECIBIDO: 'Recibido',
+  CANCELADO: 'Cancelado'
+};
+
+export function badgeEstadoPedido(estado) {
+  const texto = ESTADOS_PEDIDO[estado] || estado;
+  return `<span class="badge badge-estado badge-${String(estado).toLowerCase()}">${escapeHtml(texto)}</span>`;
+}
+
 export function formatearFecha(valor) {
   if (!valor) return '—';
   const [anio, mes, dia] = String(valor).split('-');
