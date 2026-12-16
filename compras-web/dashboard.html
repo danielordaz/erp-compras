@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard · Compras</title>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="dashboard.html" aria-current="page">Dashboard</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="aprobaciones.html">Aprobaciones</a>
+        <a href="recepcion.html">Recepción</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1>Dashboard de Compras</h1>
+        <p>Indicadores clave, series de gasto y plazos, y consulta de catálogo por producto.</p>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+
+    <section class="grid" id="kpis">
+      <article class="card">
+        <h2>Total pedidos</h2>
+        <p id="kpi-total-pedidos">—</p>
+      </article>
+      <article class="card">
+        <h2>Pendientes de aprobar</h2>
+        <p id="kpi-pendientes">—</p>
+      </article>
+      <article class="card">
+        <h2>Proveedores activos</h2>
+        <p id="kpi-proveedores">—</p>
+      </article>
+      <article class="card">
+        <h2>Importe total estimado</h2>
+        <p id="kpi-importe">—</p>
+      </article>
+    </section>
+
+    <section class="stack" style="margin-top: 1.25rem;">
+      <section class="grid">
+        <article class="card">
+          <h2>Gasto por proveedor</h2>
+          <canvas id="grafico-proveedor"></canvas>
+        </article>
+        <article class="card">
+          <h2>Gasto por mes</h2>
+          <canvas id="grafico-mes"></canvas>
+        </article>
+        <article class="card">
+          <h2>Pedidos pendientes de aprobar</h2>
+          <canvas id="grafico-pendientes"></canvas>
+        </article>
+        <article class="card">
+          <h2>Plazo medio de entrega (días)</h2>
+          <canvas id="grafico-plazo"></canvas>
+        </article>
+      </section>
+
+      <section class="card">
+        <h2>Consulta de catálogo por producto</h2>
+        <form id="form-catalogo" class="toolbar" autocomplete="off">
+          <div class="field grow">
+            <label for="productoId">ID de producto</label>
+            <input id="productoId" name="productoId" type="number" min="1" required placeholder="Ej. 1">
+          </div>
+          <button class="btn btn-primary" type="submit">Consultar catálogo</button>
+        </form>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ID catálogo</th>
+                <th>Proveedor</th>
+                <th>Precio compra</th>
+                <th>Plazo entrega (días)</th>
+              </tr>
+            </thead>
+            <tbody id="resultado-catalogo">
+              <tr><td colspan="4" class="empty">Introduce un ID de producto para buscar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="js/dashboard.js?v=1"></script>
+</body>
+</html>

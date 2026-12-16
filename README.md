@@ -81,6 +81,20 @@ BORRADOR -> PENDIENTE_APROBACION -> APROBADO -> ENVIADO -> RECIBIDO
 | POST | `/api/pedidos-compra/{id}/recibir` | opcional: `{ "lineas": [{ "lineaId": 3, "cantidad": 5 }] }` |
 | POST | `/api/pedidos-compra/{id}/cancelar` | — |
 
+## Paquete D
+
+Estadísticas de compras, consulta de catálogo para Inventario (I8) y panel de mando.
+
+- Resumen de KPIs: total de pedidos, pedidos pendientes de aprobación, proveedores activos e importe total estimado.
+- Series agregadas de gasto por proveedor y gasto mensual, además de indicadores de plazo medio de entrega y tasa de rechazo.
+- Consulta de catálogo por producto (`I8`) devolviendo los proveedores activos que lo suministran, precio de compra, plazo de entrega y marca de preferente.
+- Pantalla: `dashboard.html` con tarjetas de KPI, gráficos con Chart.js y buscador de catálogo por producto.
+
+| Método | Endpoint | Parámetros / Respuesta |
+| --- | --- | --- |
+| `GET` | `/api/estadisticas` | Filtros opcionales `?desde=&hasta=&proveedorId=` (KPIs y series) |
+| `GET` | `/api/catalogo` | `?productoId={id}` (catálogo de proveedores del producto para I8) |
+
 ## Estructura
 
 ```text
@@ -108,6 +122,7 @@ compras-erp/
 │  ├─ proveedores.html
 │  ├─ proveedor-form.html
 │  ├─ proveedor-detalle.html
+|  ├─ dashboard.html
 │  ├─ css/
 │  ├─ js/
 │  ├─ Dockerfile            # Nginx
@@ -302,6 +317,7 @@ Declaración según el apartado 13 del enunciado (qué herramienta y para qué).
 |---|---|---|
 | B · Pedidos de compra | Claude (Anthropic) | Primer borrador de las entidades `PedidoCompra` y `LineaPedidoCompra`, los servicios, el cliente de RRHH (I5), los tests y la documentación del contrato. |
 | C · Aprobación y recepción | Claude Code (Anthropic) | Implementación del flujo de estados, la validación del aprobador con umbral, la recepción con entradas en Inventario, las pantallas de aprobación y recepción, los tests y esta documentación. Los commits llevan la línea `Co-Authored-By: Claude`. |
+| D · Estadísticas y catálogo | Gemini (Google)| Apoyo en el desarrollo y depuración de los endpoints `/api/estadisticas` y `/api/catalogo` (I8), la pantalla `dashboard.html` con Chart.js y la validación del despliegue con Docker Compose. |
 
 Todo el código generado se ha revisado, ejecutado con `mvn test` y adaptado por
 el alumno responsable de cada paquete, que debe poder explicarlo y modificarlo
