@@ -83,16 +83,16 @@ BORRADOR -> PENDIENTE_APROBACION -> APROBADO -> ENVIADO -> RECIBIDO
 
 ## Paquete D
 
-Estadísticas de compras, consulta de catálogo para Inventario (I8) y panel de mando.
+Estadísticas de compras y panel de mando.
 
-- Resumen de KPIs: total de pedidos, pedidos pendientes de aprobación, proveedores activos e importe total estimado.
-- Series agregadas de gasto por proveedor y gasto mensual, además de indicadores de plazo medio de entrega y tasa de rechazo.
-- Consulta de catálogo por producto (`I8`) devolviendo los proveedores activos que lo suministran, precio de compra, plazo de entrega y marca de preferente.
+- Resumen de KPIs: total de pedidos, pedidos pendientes de aprobación, proveedores activos e importe total estimado (sin contar pedidos cancelados).
+- Series agregadas: gasto por proveedor, gasto por mes, pedidos pendientes de aprobar y plazo medio de entrega por proveedor.
+- Consulta de catálogo por producto (`I8`) en el dashboard, usando `GET /api/catalogo?productoId={id}` (proveedores activos, precio de compra, plazo de entrega y marca de preferente).
 - Pantalla: `dashboard.html` con tarjetas de KPI, gráficos con Chart.js y buscador de catálogo por producto.
 
 | Método | Endpoint | Parámetros / Respuesta |
 | --- | --- | --- |
-| `GET` | `/api/estadisticas` | Filtros opcionales `?desde=&hasta=&proveedorId=` (KPIs y series) |
+| `GET` | `/api/estadisticas` | Sin parámetros (KPIs y series) |
 | `GET` | `/api/catalogo` | `?productoId={id}` (catálogo de proveedores del producto para I8) |
 
 ## Estructura

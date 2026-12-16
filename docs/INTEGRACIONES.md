@@ -1,11 +1,11 @@
 # Integraciones de Compras · Grupo 4
 
-> **Fecha:** 2026-12-08
+> **Fecha:** 2026-12-08 · **Revisión I5:** 2026-12-16
 > **Contrato de referencia:** `Contrato_API_Inventario.docx` v1.0
 > (`docs/openapi.yaml` del módulo Inventario, Grupo 2, `inventario-service:8082`).
 
 Este documento resume qué consume y qué expone Compras: el paquete A
-(proveedores y catálogo) y el paquete B (pedidos de compra). El paquete C (aprobación y recepción) usa los mismos contratos y añade el registro de movimientos.
+(proveedores y catálogo) y el paquete B (pedidos de compra). El paquete C (aprobación y recepción) usa los mismos contratos y añade el registro de movimientos. El paquete D (estadísticas) agrega pedidos y proveedores propios y no consume servicios externos.
 
 ## I4 · Compras consume Inventario
 
@@ -124,8 +124,13 @@ activo.
 Pruebas: `RrhhRestClientTest` (JSON de ejemplo con campos extra, 404, 500 y
 servicio caído).
 
-> **Pendiente de confirmar con el Grupo 5:** el nombre exacto de los campos
-> `rol` y `activo` en su contrato. Si difieren, basta con cambiar `EmpleadoDTO`.
+> **Confirmado con el Grupo 5 (revisado el 2026-12-16 contra su rama
+> `develop`):** `GET /api/empleados/{id}` devuelve `id`, `nombre`, `apellidos`,
+> `rol` (enum `COMERCIAL`, `ALMACEN`, `COMPRAS`, `ADMINISTRACION`, `RRHH`,
+> `DIRECCION`) y `activo` (boolean). Los empleados semilla 1-6 coinciden con
+> `RrhhStubClient`. Si RRHH cambia los nombres de los roles (su enum está
+> marcado como provisional), habrá que ajustar `EmpleadoDTO` y las validaciones
+> de Compras.
 
 ## Pendiente para el paquete B (siguiente PR)
 

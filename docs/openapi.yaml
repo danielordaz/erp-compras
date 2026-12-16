@@ -2,16 +2,21 @@ openapi: 3.0.3
 
 info:
   title: Compras Service API · ERP Meseta
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contrato del módulo de Compras y aprovisionamiento del ERP Meseta (Grupo 4).
 
-    Este documento cubre el paquete A (proveedores y su catálogo de
-    productos) y el paquete B (pedidos de compra).
+    Este documento cubre:
+    - Paquete A: proveedores y su catálogo de productos.
+    - Paquete B: pedidos de compra.
+    - Paquete C: flujo de aprobación con umbral y recepción de mercancía.
+    - Paquete D: estadísticas del módulo para el dashboard.
 
     Integraciones implicadas:
-    - **I4**: validación del producto en Inventario al añadirlo al catálogo.
-    - **I5**: validación del solicitante del pedido de compra en RRHH (B).
+    - **I4**: validación del producto en Inventario al añadirlo al catálogo
+      (A) y registro de ENTRADAS al recibir mercancía (C).
+    - **I5**: validación del solicitante del pedido de compra (B) y del
+      aprobador (C) en RRHH (`GET /api/empleados/{id}`).
     - **I8**: consulta de proveedores y precios de compra de un producto,
       consumida por Inventario.
 
@@ -33,6 +38,8 @@ tags:
     description: Alta, edición en borrador y consulta de pedidos (paquete B)
   - name: Flujo de pedidos
     description: Aprobación con umbral y recepción de mercancía (paquete C)
+  - name: Estadísticas
+    description: KPIs y series agregadas del módulo para el dashboard (paquete D)
 
 paths:
   /api/proveedores:
@@ -367,7 +374,8 @@ paths:
           debe existir, estar activo y tener rol `COMPRAS` o `DIRECCION`.
         - `total` = Σ cantidad × precio unitario (HALF_UP, 2 decimales, sin IVA).
         - Si no se indica `fechaEntregaPrevista`, se calcula como hoy + el
-          mayor plazo de entrega de las líneas.
+          mayor plazo de entrega de las líneas; si se indica una fecha anterior
+          a hoy responde `409`.
       operationId: crearPedidoCompra
       requestBody:
         required: true
@@ -428,8 +436,9 @@ paths:
       summary: Modificar un pedido (solo en BORRADOR)
       description: |
         Sustituye proveedor, solicitante, fecha prevista y todas las líneas, con
-        las mismas validaciones que el alta. Se conserva el número. Si el pedido
-        no está en `BORRADOR` responde `409`.
+        las mismas validaciones que el alta (incluida la validación del
+        solicitante en RRHH, I5). Se conserva el número. Si el pedido no está en
+        `BORRADOR` responde `409`.
       operationId: actualizarPedidoCompra
       requestBody:
         required: true
@@ -621,6 +630,36 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /api/estadisticas:
+    get:
+      tags:
+        - Estadísticas
+      summary: Obtener estadísticas del módulo (paquete D)
+      description: |
+        Devuelve los KPIs y las series agregadas que consume el dashboard de Compras.
+
+        KPIs:
+        - `totalPedidos`: número total de pedidos registrados.
+        - `pedidosPendientesAprobacion`: pedidos en estado `PENDIENTE_APROBACION`.
+        - `proveedoresActivos`: proveedores con `activo=true`.
+        - `importeTotalEstimado`: suma de los totales de pedidos no `CANCELADO`
+          (2 decimales).
+
+        Series (`clave` → contenido de cada punto):
+        - `gasto_por_proveedor`: etiqueta = nombre del proveedor.
+        - `gasto_por_mes`: etiqueta = año-mes (`YYYY-MM`).
+        - `pedidos_pendientes_aprobar`: etiqueta = `PENDIENTE_APROBACION`.
+        - `plazo_medio_entrega`: etiqueta = nombre del proveedor;
+          valor = días medios entre la fecha del pedido y su recepción.
+      operationId: obtenerEstadisticas
+      responses:
+        '200':
+          description: Estadísticas del módulo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadisticasResponse'
 
 components:
   parameters:
@@ -943,6 +982,13 @@ components:
 
     LineaPedidoCompraResponse:
       type: object
+      required:
+        - id
+        - productoId
+        - cantidad
+        - cantidadRecibida
+        - precioUnitario
+        - importe
       properties:
         id:
           type: integer
@@ -973,6 +1019,18 @@ components:
 
     PedidoCompraResponse:
       type: object
+      required:
+        - id
+        - numero
+        - fecha
+        - fechaEntregaPrevista
+        - proveedorId
+        - proveedorNombre
+        - solicitanteId
+        - estado
+        - total
+        - requiereDireccion
+        - lineas
       properties:
         id:
           type: integer
@@ -1087,6 +1145,101 @@ components:
           items:
             $ref: '#/components/schemas/LineaRecepcionRequest'
 
+    EstadisticasResponse:
+      type: object
+      required:
+        - modulo
+        - generadoEn
+        - kpis
+        - series
+      properties:
+        modulo:
+          type: string
+          description: Módulo que genera las estadísticas.
+          example: compras
+        generadoEn:
+          type: string
+          format: date-time
+          description: Instante de generación en UTC (ISO-8601).
+          example: '2026-12-16T10:15:30Z'
+        kpis:
+          $ref: '#/components/schemas/KpisCompras'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/SerieEstadistica'
+
+    KpisCompras:
+      type: object
+      required:
+        - totalPedidos
+        - pedidosPendientesAprobacion
+        - proveedoresActivos
+        - importeTotalEstimado
+      properties:
+        totalPedidos:
+          type: integer
+          format: int64
+          description: Número total de pedidos registrados.
+          example: 12
+        pedidosPendientesAprobacion:
+          type: integer
+          format: int64
+          description: Pedidos en estado `PENDIENTE_APROBACION`.
+          example: 2
+        proveedoresActivos:
+          type: integer
+          format: int64
+          description: Proveedores con `activo=true`.
+          example: 3
+        importeTotalEstimado:
+          type: number
+          format: double
+          description: Suma de los totales de pedidos no `CANCELADO`, con 2 decimales.
+          example: 4972.50
+
+    SerieEstadistica:
+      type: object
+      required:
+        - clave
+        - etiqueta
+        - puntos
+      properties:
+        clave:
+          type: string
+          description: Identificador de la serie que consume el dashboard.
+          enum:
+            - gasto_por_proveedor
+            - gasto_por_mes
+            - pedidos_pendientes_aprobar
+            - plazo_medio_entrega
+          example: gasto_por_proveedor
+        etiqueta:
+          type: string
+          description: Título legible de la serie.
+          example: Gasto por proveedor
+        puntos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PuntoDato'
+
+    PuntoDato:
+      type: object
+      required:
+        - etiqueta
+        - valor
+      properties:
+        etiqueta:
+          type: string
+          description: |
+            Etiqueta del punto: nombre del proveedor, año-mes (`YYYY-MM`),
+            `PENDIENTE_APROBACION` o nombre del proveedor según la serie.
+          example: Distrinfo Castilla
+        valor:
+          type: number
+          format: double
+          example: 1989.00
+
     ErrorResponse:
       type: object
       required:
@@ -1098,7 +1251,7 @@ components:
       properties:
         timestamp:
           type: string
-          format: date-time
+          description: Fecha y hora local sin zona horaria (AAAA-MM-DDThh:mm:ss, puede incluir fracciones de segundo).
           example: '2026-12-02T10:15:30'
         status:
           type: integer
