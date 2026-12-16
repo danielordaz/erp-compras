@@ -1,0 +1,1210 @@
+openapi: 3.0.3
+
+info:
+  title: Compras Service API · ERP Meseta
+  version: 0.2.0
+  description: |
+    Contrato del módulo de Compras y aprovisionamiento del ERP Meseta (Grupo 4).
+
+    Este documento cubre el paquete A (proveedores y su catálogo de
+    productos) y el paquete B (pedidos de compra y propuesta de reposición).
+
+    Integraciones implicadas:
+    - **I4**: validación del producto en Inventario al añadirlo al catálogo
+      (A) y productos bajo mínimo para la propuesta de reposición (B).
+    - **I5**: validación del solicitante del pedido de compra en RRHH (B).
+    - **I8**: consulta de proveedores y precios de compra de un producto,
+      consumida por Inventario.
+
+    Las operaciones que consultan Inventario o RRHH pueden responder `503` si el
+    servicio remoto no está disponible o supera el timeout de 3 segundos.
+
+servers:
+  - url: http://localhost:8084
+    description: Desarrollo local
+  - url: http://compras-service:8084
+    description: Red Docker del ERP (erp-net)
+
+tags:
+  - name: Proveedores
+    description: Gestión de proveedores
+  - name: Catálogo
+    description: Productos y precios de compra por proveedor
+  - name: Pedidos de compra
+    description: Alta, edición en borrador y consulta de pedidos (paquete B)
+  - name: Flujo de pedidos
+    description: Aprobación con umbral y recepción de mercancía (paquete C)
+  - name: Reposición
+    description: Propuesta de reposición a partir de los productos bajo mínimo (paquete B)
+
+paths:
+  /api/proveedores:
+    get:
+      tags:
+        - Proveedores
+      summary: Listar proveedores
+      description: Listado de proveedores con búsqueda por CIF o razón social y filtro por estado.
+      operationId: listarProveedores
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Texto de búsqueda sobre CIF o razón social.
+          schema:
+            type: string
+            example: Distrinfo
+        - name: activo
+          in: query
+          required: false
+          description: Filtra por proveedores activos o inactivos.
+          schema:
+            type: boolean
+            example: true
+      responses:
+        '200':
+          description: Listado de proveedores.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    post:
+      tags:
+        - Proveedores
+      summary: Crear un proveedor
+      description: Crea un proveedor activo. El CIF debe ser único.
+      operationId: crearProveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProveedorRequest'
+            example:
+              cif: B12345678
+              razonSocial: Distrinfo Castilla
+              email: compras@distrinfo.example
+              telefono: '983123456'
+              direccion: Calle Mayor 10, Valladolid
+              condicionesPago: 30 días
+      responses:
+        '201':
+          description: Proveedor creado.
+          headers:
+            Location:
+              description: URL del recurso creado.
+              schema:
+                type: string
+                example: /api/proveedores/4
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/proveedores/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador del proveedor.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    get:
+      tags:
+        - Proveedores
+      summary: Obtener un proveedor
+      operationId: obtenerProveedor
+      responses:
+        '200':
+          description: Proveedor encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Proveedores
+      summary: Modificar un proveedor
+      description: Reemplaza los datos editables del proveedor. El CIF debe seguir siendo único.
+      operationId: actualizarProveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProveedorRequest'
+      responses:
+        '200':
+          description: Proveedor modificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags:
+        - Proveedores
+      summary: Dar de baja un proveedor
+      description: 'Baja lógica: marca `activo=false`; no elimina la fila.'
+      operationId: darDeBajaProveedor
+      responses:
+        '204':
+          description: Proveedor dado de baja.
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/proveedores/{id}/catalogo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador del proveedor.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    get:
+      tags:
+        - Catálogo
+      summary: Listar el catálogo de un proveedor
+      operationId: listarCatalogoProveedor
+      responses:
+        '200':
+          description: Productos que suministra el proveedor.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductoProveedorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags:
+        - Catálogo
+      summary: Añadir un producto al catálogo
+      description: |
+        Valida que el producto exista y esté activo en Inventario (I4).
+        No se puede repetir el mismo producto en el catálogo del mismo proveedor.
+      operationId: anadirProductoCatalogo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoProveedorRequest'
+            example:
+              productoId: 2
+              referenciaProveedor: MON-024-DI
+              precioCompra: 110.50
+              plazoEntregaDias: 5
+              preferente: true
+      responses:
+        '201':
+          description: Línea de catálogo creada.
+          headers:
+            Location:
+              description: URL del recurso creado.
+              schema:
+                type: string
+                example: /api/catalogo/10
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/catalogo:
+    get:
+      tags:
+        - Catálogo
+      summary: Consultar proveedores de un producto (I8)
+      description: |
+        Devuelve los proveedores activos que suministran un producto, con su
+        precio de compra, plazo y marca de preferente. Lo consume Inventario.
+      operationId: consultarCatalogoPorProducto
+      parameters:
+        - name: productoId
+          in: query
+          required: true
+          description: Identificador del producto en Inventario.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            example: 2
+      responses:
+        '200':
+          description: Proveedores del producto.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogoProductoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/catalogo/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador de la línea de catálogo.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    put:
+      tags:
+        - Catálogo
+      summary: Modificar una línea de catálogo
+      operationId: actualizarProductoCatalogo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoProveedorRequest'
+      responses:
+        '200':
+          description: Línea de catálogo modificada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoProveedorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    delete:
+      tags:
+        - Catálogo
+      summary: Eliminar una línea de catálogo
+      operationId: eliminarProductoCatalogo
+      responses:
+        '204':
+          description: Línea de catálogo eliminada.
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/pedidos-compra:
+    get:
+      tags:
+        - Pedidos de compra
+      summary: Listar pedidos de compra
+      description: Pedidos ordenados del más reciente al más antiguo, con filtros opcionales.
+      operationId: listarPedidosCompra
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EstadoPedidoCompra'
+        - name: proveedorId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Pedidos que cumplen los filtros (array, puede ser vacío).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    post:
+      tags:
+        - Pedidos de compra
+      summary: Crear un pedido de compra en BORRADOR (I5)
+      description: |
+        Crea el pedido en estado `BORRADOR` con número correlativo `PC-{año}-{0001}`.
+
+        - El proveedor debe existir y estar activo.
+        - Solo se pueden pedir productos del catálogo de ese proveedor; el
+          precio unitario se copia del catálogo.
+        - Un producto no puede repetirse en dos líneas.
+        - **I5**: el solicitante se valida en RRHH (`GET /api/empleados/{id}`):
+          debe existir, estar activo y tener rol `COMPRAS` o `DIRECCION`.
+        - `total` = Σ cantidad × precio unitario (HALF_UP, 2 decimales, sin IVA).
+        - Si no se indica `fechaEntregaPrevista`, se calcula como hoy + el
+          mayor plazo de entrega de las líneas.
+      operationId: crearPedidoCompra
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PedidoCompraRequest'
+      responses:
+        '201':
+          description: Pedido creado.
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /api/pedidos-compra/7
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/pedidos-compra/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador del pedido de compra.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    get:
+      tags:
+        - Pedidos de compra
+      summary: Obtener un pedido de compra con sus líneas
+      operationId: obtenerPedidoCompra
+      responses:
+        '200':
+          description: Pedido encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Pedidos de compra
+      summary: Modificar un pedido (solo en BORRADOR)
+      description: |
+        Sustituye proveedor, solicitante, fecha prevista y todas las líneas, con
+        las mismas validaciones que el alta. Se conserva el número. Si el pedido
+        no está en `BORRADOR` responde `409`.
+      operationId: actualizarPedidoCompra
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PedidoCompraRequest'
+      responses:
+        '200':
+          description: Pedido modificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/pedidos-compra/{id}/solicitar-aprobacion:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Enviar a aprobación (BORRADOR → PENDIENTE_APROBACION)
+      description: |
+        Limpia el motivo del rechazo anterior, si lo había.
+      operationId: solicitarAprobacionPedido
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/aprobar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Aprobar (PENDIENTE_APROBACION → APROBADO)
+      description: |
+        El aprobador se valida en RRHH (I5). Hasta `compras.umbral-aprobacion`
+        (3.000 € por defecto) puede aprobar el rol COMPRAS o DIRECCION; por encima,
+        solo DIRECCION. Rol no permitido o empleado inactivo: `409`.
+      operationId: aprobarPedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AprobacionRequest'
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/rechazar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Rechazar (PENDIENTE_APROBACION → BORRADOR)
+      description: |
+        Quien rechaza debe poder aprobar ese importe. El motivo se guarda como
+        `motivoRechazo` con el nombre del empleado y el pedido vuelve a ser editable.
+      operationId: rechazarPedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RechazoRequest'
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/enviar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Marcar como enviado al proveedor (APROBADO → ENVIADO)
+      description: |
+        Sin cuerpo.
+      operationId: enviarPedido
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/recibir:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Recibir mercancía (ENVIADO → RECIBIDO)
+      description: |
+        Registra en Inventario una ENTRADA por línea (`POST /api/movimientos`, I4)
+        con `referenciaExterna` = número del pedido. Sin cuerpo se recibe todo lo
+        pendiente; con líneas se admite una recepción parcial y el pedido sigue en
+        `ENVIADO` hasta completarse. Si Inventario cae a mitad responde `503`; las
+        líneas ya aceptadas quedan recibidas y al reintentar solo se envía el resto.
+      operationId: recibirPedido
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecepcionRequest'
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/pedidos-compra/{id}/cancelar:
+    parameters:
+      - $ref: '#/components/parameters/PedidoId'
+    post:
+      tags:
+        - Flujo de pedidos
+      summary: Cancelar (BORRADOR o APROBADO → CANCELADO)
+      description: |
+        Un pedido pendiente de aprobación, enviado o recibido no se cancela (`409`).
+      operationId: cancelarPedido
+      responses:
+        '200':
+          description: Pedido con el nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCompraResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/reposicion/propuesta:
+    get:
+      tags:
+        - Reposición
+      summary: Propuesta de reposición (I4)
+      description: |
+        Consulta a Inventario los productos bajo mínimo
+        (`GET /api/productos/bajo-minimo`) y sugiere para cada uno
+        `cantidadSugerida = 2 × stockMinimo − stockActual` unidades del
+        proveedor preferente (o, sin preferente, del más barato).
+
+        Si ningún proveedor activo tiene el producto en su catálogo, la línea se
+        devuelve con los campos de proveedor a `null` para avisar al usuario.
+
+        Con `proveedorId` se limita a los productos que suministra ese
+        proveedor, a su precio (lo usa el formulario cuando el proveedor ya está
+        elegido).
+      operationId: obtenerPropuestaReposicion
+      parameters:
+        - name: proveedorId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Líneas sugeridas (array, puede ser vacío).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PropuestaReposicionLinea'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  parameters:
+    PedidoId:
+      name: id
+      in: path
+      required: true
+      description: Identificador del pedido de compra.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  responses:
+    BadRequest:
+      description: Datos de entrada no válidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 400
+            error: Bad Request
+            message: 'email: debe ser una dirección de correo válida'
+            path: /api/proveedores
+
+    NotFound:
+      description: El proveedor, la línea de catálogo, el producto, el pedido o el empleado no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 404
+            error: Not Found
+            message: No existe el proveedor con id 99
+            path: /api/proveedores/99
+
+    Conflict:
+      description: Se incumple una regla de negocio.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 409
+            error: Conflict
+            message: Ya existe un proveedor con el CIF B12345678
+            path: /api/proveedores
+
+    ServiceUnavailable:
+      description: Inventario o RRHH no responde o supera el timeout.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: '2026-12-02T10:15:30'
+            status: 503
+            error: Service Unavailable
+            message: El servicio Inventario no está disponible
+            path: /api/proveedores/1/catalogo
+
+  schemas:
+    ProveedorRequest:
+      type: object
+      required:
+        - cif
+        - razonSocial
+        - email
+        - telefono
+        - direccion
+        - condicionesPago
+      properties:
+        cif:
+          type: string
+          maxLength: 20
+          description: CIF único del proveedor.
+          example: B12345678
+        razonSocial:
+          type: string
+          maxLength: 150
+          example: Distrinfo Castilla
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          example: compras@distrinfo.example
+        telefono:
+          type: string
+          maxLength: 30
+          example: '983123456'
+        direccion:
+          type: string
+          maxLength: 255
+          example: Calle Mayor 10, Valladolid
+        condicionesPago:
+          type: string
+          maxLength: 100
+          example: 30 días
+
+    ProveedorResponse:
+      type: object
+      required:
+        - id
+        - cif
+        - razonSocial
+        - email
+        - telefono
+        - direccion
+        - condicionesPago
+        - activo
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        cif:
+          type: string
+          example: B12345678
+        razonSocial:
+          type: string
+          example: Distrinfo Castilla
+        email:
+          type: string
+          format: email
+          example: compras@distrinfo.example
+        telefono:
+          type: string
+          example: '983123456'
+        direccion:
+          type: string
+          example: Calle Mayor 10, Valladolid
+        condicionesPago:
+          type: string
+          example: 30 días
+        activo:
+          type: boolean
+          example: true
+
+    ProductoProveedorRequest:
+      type: object
+      required:
+        - productoId
+        - referenciaProveedor
+        - precioCompra
+        - plazoEntregaDias
+      properties:
+        productoId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Producto existente y activo en Inventario (I4).
+          example: 2
+        referenciaProveedor:
+          type: string
+          maxLength: 50
+          example: MON-024-DI
+        precioCompra:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Precio de compra en euros, con 2 decimales.
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          minimum: 0
+          example: 5
+        preferente:
+          type: boolean
+          default: false
+          description: Marca este proveedor como preferente para reposición.
+          example: true
+
+    ProductoProveedorResponse:
+      type: object
+      required:
+        - id
+        - proveedorId
+        - productoId
+        - referenciaProveedor
+        - precioCompra
+        - plazoEntregaDias
+        - preferente
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 10
+        proveedorId:
+          type: integer
+          format: int64
+          example: 1
+        productoId:
+          type: integer
+          format: int64
+          example: 2
+        referenciaProveedor:
+          type: string
+          example: MON-024-DI
+        precioCompra:
+          type: number
+          format: double
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          example: 5
+        preferente:
+          type: boolean
+          example: true
+
+    CatalogoProductoResponse:
+      type: object
+      required:
+        - proveedorId
+        - cif
+        - razonSocial
+        - proveedorNombre
+        - productoId
+        - referenciaProveedor
+        - precioCompra
+        - plazoEntregaDias
+        - preferente
+      properties:
+        proveedorId:
+          type: integer
+          format: int64
+          example: 1
+        cif:
+          type: string
+          example: B12345678
+        razonSocial:
+          type: string
+          example: Distrinfo Castilla
+        proveedorNombre:
+          type: string
+          description: Alias de `razonSocial` con el nombre que usa el contrato I8 de Inventario.
+          example: Distrinfo Castilla
+        productoId:
+          type: integer
+          format: int64
+          example: 2
+        referenciaProveedor:
+          type: string
+          example: MON-024-DI
+        precioCompra:
+          type: number
+          format: double
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          example: 5
+        preferente:
+          type: boolean
+          example: true
+
+    EstadoPedidoCompra:
+      type: string
+      description: |
+        Ciclo de vida del pedido. El paquete B crea en `BORRADOR`; las
+        transiciones son del paquete C.
+      enum:
+        - BORRADOR
+        - PENDIENTE_APROBACION
+        - APROBADO
+        - ENVIADO
+        - RECIBIDO
+        - CANCELADO
+      example: BORRADOR
+
+    LineaPedidoCompraRequest:
+      type: object
+      required:
+        - productoId
+        - cantidad
+      properties:
+        productoId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Producto de Inventario; debe estar en el catálogo del proveedor.
+          example: 2
+        cantidad:
+          type: integer
+          minimum: 1
+          example: 9
+
+    PedidoCompraRequest:
+      type: object
+      required:
+        - proveedorId
+        - solicitanteId
+        - lineas
+      properties:
+        proveedorId:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 1
+        solicitanteId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Empleado de RRHH con rol COMPRAS o DIRECCION (I5).
+          example: 5
+        fechaEntregaPrevista:
+          type: string
+          format: date
+          nullable: true
+          description: Opcional; no puede ser anterior a hoy.
+          example: '2026-12-15'
+        lineas:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/LineaPedidoCompraRequest'
+
+    LineaPedidoCompraResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        productoId:
+          type: integer
+          format: int64
+          example: 2
+        referenciaProveedor:
+          type: string
+          nullable: true
+          example: DI-MON24
+        cantidad:
+          type: integer
+          example: 9
+        cantidadRecibida:
+          type: integer
+          example: 0
+        precioUnitario:
+          type: number
+          format: double
+          example: 110.50
+        importe:
+          type: number
+          format: double
+          example: 994.50
+
+    PedidoCompraResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 7
+        numero:
+          type: string
+          example: PC-2026-0007
+        fecha:
+          type: string
+          format: date
+          example: '2026-12-10'
+        fechaEntregaPrevista:
+          type: string
+          format: date
+          example: '2026-12-15'
+        proveedorId:
+          type: integer
+          format: int64
+          example: 1
+        proveedorNombre:
+          type: string
+          example: Distrinfo Castilla
+        solicitanteId:
+          type: integer
+          format: int64
+          example: 5
+        aprobadorId:
+          type: integer
+          format: int64
+          nullable: true
+          example: null
+        estado:
+          $ref: '#/components/schemas/EstadoPedidoCompra'
+        total:
+          type: number
+          format: double
+          description: Suma de importes de línea, sin IVA.
+          example: 994.50
+        fechaRecepcion:
+          type: string
+          format: date
+          nullable: true
+          description: Fecha en que se completó la recepción (paquete C).
+          example: null
+        motivoRechazo:
+          type: string
+          nullable: true
+          description: Último rechazo, con el nombre de quien rechazó.
+          example: null
+        requiereDireccion:
+          type: boolean
+          description: true si el total supera el umbral y solo puede aprobar DIRECCION.
+          example: false
+        lineas:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineaPedidoCompraResponse'
+
+    AprobacionRequest:
+      type: object
+      required:
+        - aprobadorId
+      properties:
+        aprobadorId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Empleado de RRHH que aprueba (I5).
+          example: 1
+
+    RechazoRequest:
+      type: object
+      required:
+        - aprobadorId
+        - motivo
+      properties:
+        aprobadorId:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 1
+        motivo:
+          type: string
+          maxLength: 500
+          example: Pide otro presupuesto a TecnoImport
+
+    LineaRecepcionRequest:
+      type: object
+      required:
+        - lineaId
+        - cantidad
+      properties:
+        lineaId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Id de la línea del pedido (no del producto).
+          example: 12
+        cantidad:
+          type: integer
+          minimum: 0
+          description: Unidades que llegan ahora; no puede superar lo pendiente.
+          example: 5
+
+    RecepcionRequest:
+      type: object
+      description: Opcional. Sin cuerpo o con lineas vacío se recibe todo lo pendiente.
+      properties:
+        lineas:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineaRecepcionRequest'
+    PropuestaReposicionLinea:
+      type: object
+      properties:
+        productoId:
+          type: integer
+          format: int64
+          example: 2
+        sku:
+          type: string
+          example: MON-024
+        nombre:
+          type: string
+          example: Monitor 24"
+        stockActual:
+          type: integer
+          example: 1
+        stockMinimo:
+          type: integer
+          example: 5
+        cantidadSugerida:
+          type: integer
+          description: 2 × stockMinimo − stockActual
+          example: 9
+        proveedorId:
+          type: integer
+          format: int64
+          nullable: true
+          example: 1
+        proveedorNombre:
+          type: string
+          nullable: true
+          example: Distrinfo Castilla
+        referenciaProveedor:
+          type: string
+          nullable: true
+          example: DI-MON24
+        precioCompra:
+          type: number
+          format: double
+          nullable: true
+          example: 110.50
+        plazoEntregaDias:
+          type: integer
+          nullable: true
+          example: 5
+        preferente:
+          type: boolean
+          example: true
+        importe:
+          type: number
+          format: double
+          nullable: true
+          example: 994.50
+
+    ErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-02T10:15:30'
+        status:
+          type: integer
+          example: 409
+        error:
+          type: string
+          example: Conflict
+        message:
+          type: string
+          description: Mensaje comprensible para el usuario.
+          example: Ya existe un proveedor con el CIF B12345678
+        path:
+          type: string
+          example: /api/proveedores

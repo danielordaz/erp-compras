@@ -1,0 +1,83 @@
+# Módulo Compras — stack completo (BD + API + frontal)
+#
+#   docker compose up -d --build
+#
+# URLs:
+#   - Frontend: http://localhost:8094
+#   - API:      http://localhost:8084/api
+#   - Health:   http://localhost:8084/actuator/health
+#   - Swagger:  http://localhost:8084/swagger-ui.html
+#
+# El perfil `stub` permite probar el módulo de forma autónoma, sin el
+# Inventario real (A4b pendiente). Para integración, definí
+# SPRING_PROFILES_ACTIVE=integration (cualquier perfil distinto de stub) y
+# apuntá INVENTARIO_SERVICE_URL al servicio real de la red `erp-net`.
+
+name: compras
+
+services:
+
+  compras-db:
+    image: mysql:8.4
+    container_name: compras-db
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-compras}
+      MYSQL_USER: ${MYSQL_USER:-erp}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-erp}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    volumes:
+      - compras_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - erp-net
+    restart: unless-stopped
+
+  compras-service:
+    build:
+      context: .
+    image: ghcr.io/danielordaz/compras-service:1.0
+    container_name: compras-service
+    depends_on:
+      compras-db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8084"
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE-stub}
+      SPRING_DATASOURCE_URL: "jdbc:mysql://compras-db:3306/${MYSQL_DATABASE:-compras}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-erp}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-erp}
+      INVENTARIO_SERVICE_URL: ${INVENTARIO_SERVICE_URL:-http://inventario-service:8082}
+      RRHH_SERVICE_URL: ${RRHH_SERVICE_URL:-http://rrhh-service:8085}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:8094}
+    ports:
+      - "8084:8084"
+    networks:
+      - erp-net
+    restart: unless-stopped
+
+  compras-web:
+    build:
+      context: ./compras-web
+    image: ghcr.io/danielordaz/compras-web:1.0
+    container_name: compras-web
+    depends_on:
+      compras-service:
+        condition: service_healthy
+    ports:
+      - "8094:80"
+    networks:
+      - erp-net
+    restart: unless-stopped
+
+volumes:
+  compras_data:
+
+networks:
+  erp-net:
+    name: erp-net
+    driver: bridge
