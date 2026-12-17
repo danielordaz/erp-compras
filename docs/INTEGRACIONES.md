@@ -5,7 +5,10 @@
 > (`docs/openapi.yaml` del módulo Inventario, Grupo 2, `inventario-service:8082`).
 
 Este documento resume qué consume y qué expone Compras: el paquete A
-(proveedores y catálogo) y el paquete B (pedidos de compra). El paquete C (aprobación y recepción) usa los mismos contratos y añade el registro de movimientos. El paquete D (estadísticas) agrega pedidos y proveedores propios y no consume servicios externos.
+(proveedores y catálogo), el paquete B (pedidos de compra y propuesta de
+reposición), el paquete C (aprobación y recepción, con registro de
+movimientos) y el paquete D (estadísticas, que agrega pedidos y proveedores
+propios y no consume servicios externos).
 
 ## I4 · Compras consume Inventario
 
@@ -87,6 +90,30 @@ Solo se devuelven líneas de proveedores activos. El contrato de Inventario
 marcaba este esquema como provisional y pedía que coincidiera con Compras; se
 ha añadido `proveedorNombre` como alias para que ambos nombres funcionen.
 
+## I4 · Productos bajo mínimo (paquete B)
+
+**Uso:** propuesta de reposición (`GET /api/reposicion/propuesta`).
+
+| Elemento | Valor |
+|---|---|
+| Método y ruta | `GET /api/productos/bajo-minimo` |
+| Respuesta correcta | `200` con un array de `Producto` (puede ser vacío) |
+| Cualquier error, timeout o conexión rechazada | Compras responde `503` |
+
+Compras usa `id`, `sku`, `nombre`, `stockActual` y `stockMinimo`. Para cada
+producto calcula `cantidadSugerida = 2 × stockMinimo − stockActual` y elige el
+proveedor activo preferente de su catálogo (si no hay preferente, el más
+barato). Si ningún proveedor lo suministra, la línea se devuelve sin proveedor
+para que el usuario lo vea.
+
+En el perfil `stub`, `InventarioStubClient.listarBajoMinimo()` simula el estado
+del escenario E2E tras la venta de 5 monitores: **MON-024** (stock 1, mínimo 5)
+y **TON-HP** (stock 4, mínimo 6). Con los datos semilla reales no habría ningún
+producto bajo mínimo.
+
+Pruebas: `InventarioBajoMinimoClientTest` (cliente real contra un servidor HTTP
+local) y `ReposicionServiceTest` (reglas).
+
 ## I5 · Compras consume RRHH
 
 **Uso:** validar al **solicitante** al crear o modificar un pedido de compra
@@ -131,10 +158,6 @@ servicio caído).
 > `RrhhStubClient`. Si RRHH cambia los nombres de los roles (su enum está
 > marcado como provisional), habrá que ajustar `EmpleadoDTO` y las validaciones
 > de Compras.
-
-## Pendiente para el paquete B (siguiente PR)
-
-- I4 `GET /api/productos/bajo-minimo` para la propuesta de reposición.
 
 ## Paquete C
 

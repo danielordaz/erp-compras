@@ -129,3 +129,24 @@ export function recibirPedido(id, lineas = []) {
 export function obtenerEstadisticas() {
   return request('/estadisticas');
 }
+
+// ---------------------------------------------------------------- Paquete B
+
+export function crearPedidoCompra(pedido) {
+  return request('/pedidos-compra', {
+    method: 'POST',
+    body: JSON.stringify(pedido)
+  });
+}
+
+export function actualizarPedidoCompra(id, pedido) {
+  return request(`/pedidos-compra/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(pedido)
+  });
+}
+
+export function obtenerPropuestaReposicion(proveedorId = '') {
+  const query = proveedorId ? `?proveedorId=${encodeURIComponent(proveedorId)}` : '';
+  return request(`/reposicion/propuesta${query}`);
+}

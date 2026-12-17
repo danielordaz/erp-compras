@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "c0a8012e-7f3a-4b7e-9e1a-6d2b9f4c8a11",
-    "name": "ERP Meseta · Compras · Paquete A",
-    "description": "Proveedores y catálogo del módulo de Compras. Aportación del paquete A a la colección del Grupo 4.",
+    "name": "ERP Meseta · Compras · Paquetes A y B",
+    "description": "Proveedores y catálogo (paquete A); pedidos de compra y propuesta de reposición (paquete B) del módulo de Compras.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -29,6 +29,11 @@
     {
       "key": "cif",
       "value": "B12345678",
+      "type": "string"
+    },
+    {
+      "key": "pedidoId",
+      "value": "1",
       "type": "string"
     }
   ],
@@ -478,6 +483,387 @@
                 ],
                 "type": "text/javascript"
               }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pedidos de compra y reposición (paquete B)",
+      "description": "Requiere haber ejecutado antes 'Crear proveedor' y 'Añadir producto al catálogo' (producto {{productoId}}). Con el perfil stub, RRHH devuelve los empleados semilla (5 = Elena, COMPRAS; 2 = Lucía, COMERCIAL) e Inventario simula MON-024 y TON-HP bajo mínimo.",
+      "item": [
+        {
+          "name": "Propuesta de reposición (I4)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reposicion/propuesta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reposicion",
+                "propuesta"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Es un array', () => pm.expect(body).to.be.an('array'));",
+                  "body.forEach(l => pm.test(`Cantidad sugerida de ${l.sku} = 2 × mín − stock`, () =>",
+                  "  pm.expect(l.cantidadSugerida).to.eql(2 * l.stockMinimo - l.stockActual)));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propuesta de reposición de un proveedor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reposicion/propuesta?proveedorId={{proveedorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reposicion",
+                "propuesta"
+              ],
+              "query": [
+                {
+                  "key": "proveedorId",
+                  "value": "{{proveedorId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.response.json().forEach(l => pm.test(`${l.sku} es del proveedor`, () =>",
+                  "  pm.expect(String(l.proveedorId)).to.eql(pm.collectionVariables.get('proveedorId'))));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido de compra",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pedidos-compra",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pedidos-compra"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proveedorId\": {{proveedorId}},\n  \"solicitanteId\": 5,\n  \"fechaEntregaPrevista\": null,\n  \"lineas\": [\n    {\n      \"productoId\": {{productoId}},\n      \"cantidad\": 9\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('En BORRADOR', () => pm.expect(body.estado).to.eql('BORRADOR'));",
+                  "pm.test('Número PC-AAAA-NNNN', () => pm.expect(body.numero).to.match(/^PC-\\d{4}-\\d{4}$/));",
+                  "pm.test('Total = Σ importes', () => pm.expect(body.total).to.eql(",
+                  "  Math.round(body.lineas.reduce((s, l) => s + l.importe, 0) * 100) / 100));",
+                  "pm.collectionVariables.set('pedidoId', body.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pedidos en borrador del proveedor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pedidos-compra?estado=BORRADOR&proveedorId={{proveedorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pedidos-compra"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "BORRADOR"
+                },
+                {
+                  "key": "proveedorId",
+                  "value": "{{proveedorId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos en BORRADOR', () => pm.response.json().forEach(p => pm.expect(p.estado).to.eql('BORRADOR')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtener pedido de compra",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pedidos-compra/{{pedidoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pedidos-compra",
+                "{{pedidoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Tiene líneas', () => pm.expect(pm.response.json().lineas).to.not.be.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modificar pedido en borrador",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pedidos-compra/{{pedidoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pedidos-compra",
+                "{{pedidoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proveedorId\": {{proveedorId}},\n  \"solicitanteId\": 5,\n  \"fechaEntregaPrevista\": null,\n  \"lineas\": [\n    {\n      \"productoId\": {{productoId}},\n      \"cantidad\": 4\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Cantidad actualizada', () => pm.expect(pm.response.json().lineas[0].cantidad).to.eql(4));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Errores del paquete B",
+          "item": [
+            {
+              "name": "Solicitante con rol COMERCIAL (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/pedidos-compra",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "pedidos-compra"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"proveedorId\": {{proveedorId}},\n  \"solicitanteId\": 2,\n  \"fechaEntregaPrevista\": null,\n  \"lineas\": [\n    {\n      \"productoId\": {{productoId}},\n      \"cantidad\": 1\n    }\n  ]\n}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                      "pm.test('Mensaje con el rol', () => pm.expect(pm.response.json().message).to.include('COMPRAS o DIRECCION'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Solicitante inexistente en RRHH (404)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/pedidos-compra",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "pedidos-compra"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"proveedorId\": {{proveedorId}},\n  \"solicitanteId\": 999,\n  \"fechaEntregaPrevista\": null,\n  \"lineas\": [\n    {\n      \"productoId\": {{productoId}},\n      \"cantidad\": 1\n    }\n  ]\n}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Producto fuera del catálogo (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/pedidos-compra",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "pedidos-compra"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"proveedorId\": {{proveedorId}},\n  \"solicitanteId\": 5,\n  \"fechaEntregaPrevista\": null,\n  \"lineas\": [\n    {\n      \"productoId\": 5,\n      \"cantidad\": 10\n    }\n  ]\n}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Pedido sin líneas (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/pedidos-compra",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "pedidos-compra"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"proveedorId\": {{proveedorId}},\n  \"solicitanteId\": 5,\n  \"fechaEntregaPrevista\": null,\n  \"lineas\": []\n}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
             }
           ]
         }

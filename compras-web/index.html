@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Compras · ERP Meseta</title>
-  <link rel="stylesheet" href="css/styles.css?v=2">
+  <link rel="stylesheet" href="css/styles.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -13,6 +13,7 @@
       <nav class="nav">
         <a href="index.html">Inicio</a>
         <a href="proveedores.html">Proveedores</a>
+        <a href="pedidos.html">Pedidos de compra</a>
         <a href="aprobaciones.html">Aprobaciones</a>
         <a href="recepcion.html">Recepción</a>
         <a href="http://localhost:8080">Portal ERP</a>
@@ -24,7 +25,7 @@
   <main class="page">
     <section class="hero">
       <h1>Compras y aprovisionamiento</h1>
-      <p>Gestión de proveedores, catálogo de productos, precios de compra y plazos de entrega.</p>
+      <p>Gestión de proveedores, catálogo de productos, precios de compra, plazos de entrega y pedidos de compra.</p>
     </section>
 
     <section class="grid">
@@ -34,6 +35,10 @@
         <span class="btn btn-primary">Ver proveedores</span>
       </a>
 
+      <a class="card card-link" href="pedidos.html">
+        <h2>Pedidos de compra</h2>
+        <p>Crea pedidos a proveedores con sus líneas y total, o carga la propuesta de reposición con los productos bajo mínimo de Inventario.</p>
+        <span class="btn btn-primary">Ver pedidos</span>
       <a class="card card-link" href="aprobaciones.html">
         <h2>Bandeja de aprobación</h2>
         <p>Aprueba o rechaza los pedidos pendientes. Por encima de 3.000 € solo aprueba Dirección.</p>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedidos de compra · Compras</title>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span>CM</span> ERP Meseta · Compras</div>
+      <nav class="nav">
+        <a href="index.html">Inicio</a>
+        <a href="proveedores.html">Proveedores</a>
+        <a href="pedidos.html">Pedidos de compra</a>
+        <a href="aprobaciones.html">Aprobaciones</a>
+        <a href="recepcion.html">Recepción</a>
+        <a href="http://localhost:8080">Portal ERP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1>Pedidos de compra</h1>
+        <p>Pedidos a proveedores. Solo se pueden editar los que están en borrador.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-secondary" href="pedido-form.html?propuesta=1">Pedido desde propuesta de reposición</a>
+        <a class="btn btn-primary" href="pedido-form.html">Nuevo pedido</a>
+      </div>
+    </div>
+
+    <div id="mensaje" class="alert hidden" role="status"></div>
+
+    <form id="filtros" class="toolbar" autocomplete="off">
+      <div class="field">
+        <label for="estado">Estado</label>
+        <select id="estado" name="estado">
+          <option value="">Todos</option>
+          <option value="BORRADOR">Borrador</option>
+          <option value="PENDIENTE_APROBACION">Pendiente de aprobación</option>
+          <option value="APROBADO">Aprobado</option>
+          <option value="ENVIADO">Enviado</option>
+          <option value="RECIBIDO">Recibido</option>
+          <option value="CANCELADO">Cancelado</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="proveedorId">Proveedor</label>
+        <select id="proveedorId" name="proveedorId">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" type="submit">Filtrar</button>
+    </form>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th>Líneas</th>
+            <th class="num">Total</th>
+            <th>Entrega prevista</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="pedidos-body">
+          <tr><td colspan="8" class="empty">Cargando pedidos...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script type="module" src="js/pedidos.js?v=1"></script>
+</body>
+</html>

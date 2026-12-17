@@ -13,6 +13,7 @@ import es.meseta.erp.compras.dto.LineaPedidoCompraRequest;
 import es.meseta.erp.compras.dto.PedidoCompraRequest;
 import es.meseta.erp.compras.dto.PedidoCompraResponse;
 import es.meseta.erp.compras.dto.ProductoProveedorRequest;
+import es.meseta.erp.compras.dto.PropuestaReposicionLineaResponse;
 import es.meseta.erp.compras.dto.ProveedorRequest;
 import es.meseta.erp.compras.dto.ProveedorResponse;
 import es.meseta.erp.compras.model.EstadoPedidoCompra;
@@ -33,7 +34,6 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Paquete B de punta a punta sobre la API, con H2 y los stubs de Inventario
  * y RRHH (perfil {@code stub}).
- * La propuesta de reposición se prueba en la PR de I4.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -177,6 +177,34 @@ class PedidoCompraIntegrationTest {
     @Test
     void pedidoInexistenteDevuelve404() throws Exception {
         mockMvc.perform(get("/api/pedidos-compra/{id}", 999_999))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void propuestaDeReposicionParaUnProveedor() throws Exception {
+        ProveedorResponse proveedor = proveedorConCatalogo();
+
+        // Stub de Inventario: MON-024 (1 de 5) y TON-HP (4 de 6) bajo mínimo.
+        MvcResult result = mockMvc.perform(get("/api/reposicion/propuesta")
+                        .param("proveedorId", proveedor.id().toString()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        PropuestaReposicionLineaResponse[] propuesta = leer(result, PropuestaReposicionLineaResponse[].class);
+        assertEquals(2, propuesta.length);
+
+        PropuestaReposicionLineaResponse monitor = propuesta[0];
+        assertEquals("MON-024", monitor.sku());
+        assertEquals(9, monitor.cantidadSugerida().intValue());   // 2×5 − 1
+        assertEquals(proveedor.id(), monitor.proveedorId());
+        assertEquals(new BigDecimal("994.50"), monitor.importe());
+
+        assertEquals(8, propuesta[1].cantidadSugerida().intValue()); // 2×6 − 4
+    }
+
+    @Test
+    void propuestaConProveedorInexistenteDevuelve404() throws Exception {
+        mockMvc.perform(get("/api/reposicion/propuesta").param("proveedorId", "999999"))
                 .andExpect(status().isNotFound());
     }
 
